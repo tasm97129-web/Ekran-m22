@@ -25,8 +25,6 @@
 
     :root {
       --bg-base: #09090b;
-      --bg-panel: rgba(24, 24, 27, 0.85);
-      --border-subtle: rgba(255, 255, 255, 0.08);
     }
 
     * {
@@ -47,7 +45,6 @@
       overscroll-behavior: none;
     }
 
-    /* Özel ince kaydırma çubuğu */
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -56,15 +53,14 @@
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.16);
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
       background: rgba(255, 255, 255, 0.28);
     }
 
-    /* YouTube Iframe tam uyum */
-    #player-wrapper iframe {
+    #yt-player-container iframe {
       position: absolute;
       inset: 0;
       width: 100% !important;
@@ -72,7 +68,6 @@
       border: 0;
     }
 
-    /* Safe-area padding (Çentikli mobil ve tabletler için) */
     .safe-top { padding-top: max(0.5rem, env(safe-area-inset-top)); }
     .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
   </style>
@@ -80,7 +75,7 @@
 <body class="flex flex-col h-[100dvh] select-none sm:select-auto">
 
   <!-- Üst Başlık & Oda Kontrol Çubuğu -->
-  <header class="safe-top shrink-0 border-b border-white/10 bg-zinc-950/80 backdrop-blur-md px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+  <header class="safe-top shrink-0 border-b border-white/10 bg-zinc-950/85 backdrop-blur-md px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
     <div class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-xl bg-rose-600 flex items-center justify-center shadow-lg shadow-rose-600/25 shrink-0">
         <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -97,7 +92,7 @@
     <!-- Oda ID & Bağlantı Kontrolleri -->
     <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
       <button id="copy-id-btn" title="Oda Kodunu Kopyala"
-        class="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition touch-manipulation">
+        class="min-h-[38px] px-2.5 sm:px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition touch-manipulation">
         <span class="text-zinc-400 hidden md:inline">Oda ID:</span>
         <span id="my-peer-id" class="font-mono text-rose-400 font-semibold">...</span>
         <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -107,93 +102,234 @@
 
       <div class="flex items-center bg-zinc-900 border border-white/10 rounded-xl overflow-hidden">
         <input id="remote-id-input" type="text" placeholder="Arkadaşının Oda ID'si"
-          class="w-32 sm:w-44 min-h-[38px] sm:min-h-[40px] bg-transparent px-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none" />
+          class="w-32 sm:w-44 min-h-[38px] bg-transparent px-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none" />
         <button id="connect-btn"
-          class="min-h-[38px] sm:min-h-[40px] px-3 bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-xs font-semibold text-white transition touch-manipulation">
+          class="min-h-[38px] px-3 bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-xs font-semibold text-white transition touch-manipulation">
           Katıl
         </button>
       </div>
-
-      <!-- Tablet / Büyük Ekran Sinema Modu Toggle -->
-      <button id="theater-btn" title="Geniş / Sinema Modu"
-        class="hidden lg:flex min-h-[40px] px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs text-zinc-300 items-center gap-1.5 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M15 4v16"/>
-        </svg>
-        <span>Paneli Gizle</span>
-      </button>
     </div>
   </header>
 
-  <!-- Ana İçerik Alanı (Mobil: Dikey / Tablet & Masaüstü: Yatay Split) -->
-  <main id="main-layout" class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+  <!-- Ana İçerik Alanı: Büyük Ekranda Video Alt Bitimine Hizalı Kutu (items-stretch), Mobilde Dikey -->
+  <main class="flex-1 flex flex-col lg:items-center lg:justify-center min-h-0 overflow-hidden lg:p-4">
 
-    <!-- Sol / Üst Bölüm: Video Oynatıcı ve URL Çubuğu -->
-    <section class="flex flex-col shrink-0 lg:shrink lg:flex-1 min-w-0 bg-black/40 lg:p-4 lg:gap-3 justify-center">
+    <!-- Ortak Hizalama Konteyneri: Sağdaki chat paneli soldaki oynatıcının alt bitimiyle aynı hizada biter -->
+    <div id="stage-grid" class="w-full max-w-[1600px] flex-1 lg:flex-initial flex flex-col lg:flex-row lg:items-stretch min-h-0 lg:max-h-[calc(100dvh-5.5rem)] overflow-hidden">
 
-      <!-- Video URL Giriş Çubuğu -->
-      <form id="video-form" class="flex items-center gap-2 px-3 py-2 lg:p-0 bg-zinc-950/60 lg:bg-transparent border-b border-white/5 lg:border-0">
-        <input id="youtube-url-input" type="url" inputmode="url" placeholder="YouTube video linki yapıştır (örn. https://youtu.be/...)"
-          class="flex-1 min-h-[42px] px-3.5 rounded-xl bg-zinc-900/90 border border-white/10 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500 transition" />
-        <button type="submit"
-          class="min-h-[42px] px-4 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 active:scale-95 text-xs sm:text-sm font-semibold transition shrink-0 touch-manipulation">
-          Aç
-        </button>
-        <button type="button" id="sync-now-btn" title="Zamanı Şimdi Eşitle"
-          class="min-h-[42px] px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-white/10 text-xs text-zinc-300 font-medium transition shrink-0 touch-manipulation">
-          Eşitle
-        </button>
-      </form>
+      <!-- Sol / Üst Bölüm: Mod Sekmeleri + Oynatıcı/Ekran Alanı -->
+      <section class="flex flex-col shrink-0 lg:shrink lg:flex-1 min-w-0 bg-zinc-950/60 lg:bg-transparent">
 
-      <!-- Responsive 16:9 Video Kapsayıcı -->
-      <div class="w-full lg:flex-1 flex items-center justify-center min-h-0">
-        <div id="player-wrapper" class="relative w-full aspect-video lg:aspect-auto lg:h-full lg:max-h-[82vh] bg-zinc-950 lg:rounded-2xl overflow-hidden shadow-2xl border-y lg:border border-white/10">
-          <div id="yt-player"></div>
+        <!-- Mod Sekmeleri ve Medya Kontrolleri Çubuğu -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-2.5 border-b border-white/5 lg:border-0">
+          <!-- Sekmeler: YouTube / Ekran Paylaş / Kamera & Ses -->
+          <div class="flex items-center bg-zinc-900/90 p-1 rounded-xl border border-white/10">
+            <button type="button" data-tab="youtube" class="tab-btn active-tab min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation bg-rose-600 text-white shadow">
+              <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+              <span>YouTube</span>
+            </button>
+            <button type="button" data-tab="screen" class="tab-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation text-zinc-400 hover:text-white">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              <span>Ekran Paylaş</span>
+            </button>
+            <button type="button" data-tab="av" class="tab-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation text-zinc-400 hover:text-white">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              <span>Kamera &amp; Ses</span>
+            </button>
+          </div>
+
+          <!-- Hızlı Ses / Kamera / Ekran Paylaşım Aksiyonları -->
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="toggle-mic-btn" title="Mikrofonu Aç/Kapat"
+              class="min-h-[38px] px-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-medium text-zinc-300 flex items-center gap-1.5 transition touch-manipulation">
+              <svg id="mic-icon" class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+              <span id="mic-label" class="hidden sm:inline">Mikrofon Kapalı</span>
+            </button>
+
+            <button type="button" id="toggle-cam-btn" title="Kamerayı Aç/Kapat"
+              class="min-h-[38px] px-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-medium text-zinc-300 flex items-center gap-1.5 transition touch-manipulation">
+              <svg id="cam-icon" class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              <span id="cam-label" class="hidden sm:inline">Kamera Kapalı</span>
+            </button>
+
+            <button type="button" id="share-screen-btn" title="Ekranını ve Sistem Sesini Paylaş"
+              class="min-h-[38px] px-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-medium text-zinc-300 flex items-center gap-1.5 transition touch-manipulation">
+              <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+              <span id="screen-btn-label" class="hidden sm:inline">Ekranı Yansıt</span>
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <!-- Sağ / Alt Bölüm: Canlı Sohbet & Katılımcılar -->
-    <aside id="chat-panel" class="flex-1 lg:flex-none lg:w-[380px] xl:w-[420px] flex flex-col min-h-0 border-t lg:border-t-0 lg:border-l border-white/10 bg-zinc-950/75 backdrop-blur-md">
+        <!-- YouTube URL Giriş & Premium Oturum Çubuğu (Sadece YouTube sekmesinde görünür) -->
+        <div id="youtube-toolbar" class="flex flex-col gap-1.5 px-3 pb-2 lg:px-0 lg:pb-2.5">
+          <form id="video-form" class="flex items-center gap-2">
+            <input id="youtube-url-input" type="url" inputmode="url" placeholder="YouTube video veya canlı yayın linki yapıştır..."
+              class="flex-1 min-h-[40px] px-3 rounded-xl bg-zinc-900/90 border border-white/10 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500 transition" />
+            <button type="submit"
+              class="min-h-[40px] px-4 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 active:scale-95 text-xs sm:text-sm font-semibold transition shrink-0 touch-manipulation">
+              Aç
+            </button>
+            <button type="button" id="sync-now-btn" title="Zamanı Şimdi Eşitle"
+              class="min-h-[40px] px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-white/10 text-xs text-zinc-300 font-medium transition shrink-0 touch-manipulation">
+              Eşitle
+            </button>
+          </form>
 
-      <!-- Panel Üst Bilgisi -->
-      <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Oda Sohbeti</span>
-          <span id="peer-count-badge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-zinc-800 text-zinc-300">1 Kişi</span>
+          <!-- YouTube Premium / Hesap Oturumu Bilgilendirme & Kontrol Şeridi -->
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-zinc-900/70 border border-white/5 text-[11px] text-zinc-400">
+            <div class="flex items-center gap-1.5 truncate">
+              <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+              <span class="truncate">YouTube Premium &amp; Hesap çerezleri etkin (<code class="text-zinc-300">youtube.com</code>). Reklam görüyorsan oturum aç:</span>
+            </div>
+            <button type="button" id="yt-login-helper-btn"
+              class="shrink-0 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">
+              Oturum Aç / Yenile
+            </button>
+          </div>
         </div>
-        <button id="clear-chat-btn" class="text-[11px] text-zinc-500 hover:text-zinc-300 transition">Temizle</button>
-      </div>
 
-      <!-- Mesaj Listesi -->
-      <div id="chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs sm:text-sm select-text">
-        <div class="p-3 rounded-xl bg-zinc-900/80 border border-white/5 text-zinc-400 text-xs leading-relaxed">
-          Oda hazır! Üstteki <span class="text-rose-400 font-medium">Oda ID</span> kodunu arkadaşına göndererek aynı anda video izleyip sohbet edebilirsin.
+        <!-- 16:9 Sabit Oranlı Ana Sahne Kutusu (Chat yüksekliği büyük ekranda tam olarak bu kutunun alt kenarıyla hizalanır) -->
+        <div id="stage-box" class="relative w-full aspect-video bg-zinc-950 lg:rounded-2xl overflow-hidden shadow-2xl border-y lg:border border-white/10">
+
+          <!-- 1. SEKME: YouTube Oynatıcı -->
+          <div id="view-youtube" class="absolute inset-0 w-full h-full">
+            <div id="yt-player-container" class="w-full h-full">
+              <div id="yt-player"></div>
+            </div>
+          </div>
+
+          <!-- 2. SEKME: Ekran Paylaşımı Sahnesi -->
+          <div id="view-screen" class="hidden absolute inset-0 w-full h-full bg-zinc-950 flex flex-col items-center justify-center">
+            <video id="screen-video" autoplay playsinline controls class="w-full h-full object-contain bg-black hidden"></video>
+            <div id="screen-placeholder" class="text-center p-6 max-w-md">
+              <div class="w-12 h-12 rounded-2xl bg-zinc-900 border border-white/10 flex items-center justify-center mx-auto mb-3 text-rose-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              </div>
+              <h3 class="text-sm font-semibold text-white mb-1">Ekran ve Sistem Sesi Paylaşımı</h3>
+              <p class="text-xs text-zinc-400 mb-4 leading-relaxed">
+                Tarayıcı sekmeni veya tüm ekranını sesli olarak paylaşabilir, arkadaşının paylaştığı ekranı tam boy izleyebilirsin. (Not: Mobil tarayıcılarda ekran paylaşımı işletim sistemi kısıtı nedeniyle yalnızca izleme modunda çalışır.)
+              </p>
+              <button type="button" id="start-screen-cta"
+                class="min-h-[42px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition">
+                Ekran Paylaşımını Başlat
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. SEKME: Kamera & Sesli Görüşme Izgarası -->
+          <div id="view-av" class="hidden absolute inset-0 w-full h-full bg-zinc-950 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto">
+            <!-- Yerel Kamera Kartı -->
+            <div class="relative rounded-xl bg-zinc-900 border border-white/10 overflow-hidden flex items-center justify-center min-h-[140px]">
+              <video id="local-cam-video" autoplay muted playsinline class="w-full h-full object-cover hidden"></video>
+              <div id="local-cam-placeholder" class="text-center">
+                <div class="w-11 h-11 rounded-full bg-zinc-800 flex items-center justify-center mx-auto mb-1.5 text-sm font-bold text-rose-400">SEN</div>
+                <p class="text-xs text-zinc-400">Kamera kapalı</p>
+              </div>
+              <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/70 text-[11px] text-white">Sen</span>
+            </div>
+
+            <!-- Uzak Katılımcı Kamera/Ses Kartı -->
+            <div class="relative rounded-xl bg-zinc-900 border border-white/10 overflow-hidden flex items-center justify-center min-h-[140px]">
+              <video id="remote-cam-video" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+              <div id="remote-cam-placeholder" class="text-center">
+                <div class="w-11 h-11 rounded-full bg-zinc-800 flex items-center justify-center mx-auto mb-1.5 text-sm font-bold text-zinc-400">?</div>
+                <p id="remote-av-status" class="text-xs text-zinc-400">Arkadaşının görüntüsü bekleniyor</p>
+              </div>
+              <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/70 text-[11px] text-white">Arkadaşın</span>
+            </div>
+          </div>
+
+          <!-- Küçük Resim İçi Resim (PiP) Kamera Balonu (YouTube veya Ekran izlerken aktif kamera varsa görünür) -->
+          <div id="pip-av-overlay" class="hidden absolute bottom-3 right-3 z-20 flex items-center gap-2 pointer-events-none">
+            <div id="pip-remote-box" class="hidden w-28 sm:w-36 aspect-video rounded-xl overflow-hidden border border-white/20 shadow-xl bg-zinc-900">
+              <video id="pip-remote-video" autoplay playsinline class="w-full h-full object-cover"></video>
+            </div>
+            <div id="pip-local-box" class="hidden w-24 sm:w-32 aspect-video rounded-xl overflow-hidden border border-rose-500/40 shadow-xl bg-zinc-900">
+              <video id="pip-local-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
+            </div>
+          </div>
+
         </div>
-      </div>
+      </section>
 
-      <!-- Mesaj Gönderme Alanı -->
-      <form id="chat-form" class="safe-bottom p-2.5 sm:p-3 border-t border-white/10 bg-zinc-950/90 flex items-center gap-2 shrink-0">
-        <input id="chat-input" type="text" autocomplete="off" placeholder="Bir mesaj yaz..."
-          class="flex-1 min-h-[44px] px-3.5 rounded-xl bg-zinc-900 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500 transition" />
-        <button type="submit" aria-label="Gönder"
-          class="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white flex items-center justify-center transition shrink-0 touch-manipulation">
-          <svg class="w-4 h-4 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
-          </svg>
-        </button>
-      </form>
-    </aside>
+      <!-- Sağ / Alt Bölüm: Canlı Sohbet Paneli (Büyük ekranda video kutusunun üst ve alt hizasına tam oturur) -->
+      <aside id="chat-panel" class="flex-1 lg:flex-none lg:w-[370px] xl:w-[410px] lg:ml-4 flex flex-col min-h-0 lg:self-end lg:h-[var(--stage-height,auto)] border-t lg:border border-white/10 lg:rounded-2xl bg-zinc-950/85 backdrop-blur-md overflow-hidden shadow-2xl">
+
+        <!-- Panel Üst Bilgisi -->
+        <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Oda Sohbeti</span>
+            <span id="peer-count-badge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-zinc-800 text-zinc-300">1 Kişi</span>
+          </div>
+          <button id="clear-chat-btn" class="text-[11px] text-zinc-500 hover:text-zinc-300 transition">Temizle</button>
+        </div>
+
+        <!-- Mesaj Listesi -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs sm:text-sm select-text min-h-0">
+          <div class="p-3 rounded-xl bg-zinc-900/80 border border-white/5 text-zinc-400 text-xs leading-relaxed">
+            Oda hazır! Üstteki <span class="text-rose-400 font-medium">Oda ID</span> kodunu arkadaşına göndererek YouTube, ekran paylaşımı ve sesli/görüntülü sohbeti eşzamanlı kullanabilirsin.
+          </div>
+        </div>
+
+        <!-- Mesaj Gönderme Alanı -->
+        <form id="chat-form" class="safe-bottom p-2.5 sm:p-3 border-t border-white/10 bg-zinc-950/95 flex items-center gap-2 shrink-0">
+          <input id="chat-input" type="text" autocomplete="off" placeholder="Bir mesaj yaz..."
+            class="flex-1 min-h-[42px] px-3.5 rounded-xl bg-zinc-900 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500 transition" />
+          <button type="submit" aria-label="Gönder"
+            class="min-h-[42px] min-w-[42px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white flex items-center justify-center transition shrink-0 touch-manipulation">
+            <svg class="w-4 h-4 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+            </svg>
+          </button>
+        </form>
+      </aside>
+
+    </div>
   </main>
+
+  <!-- YouTube Oturum Açma Yardımcı Modalı -->
+  <div id="yt-login-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-zinc-900 border border-white/10 p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">YouTube Premium &amp; Hesap Oturumu</h3>
+        <button id="close-yt-modal" class="text-zinc-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-zinc-300 leading-relaxed">
+        Oynatıcı artık gizlilik kısıtlamalı <code>youtube-nocookie.com</code> yerine doğrudan standart <strong><code>www.youtube.com</code></strong> alan adını kullanır. Böylece tarayıcındaki aktif YouTube Premium oturumun otomatik tanınır.
+      </p>
+      <ol class="list-decimal list-inside text-xs text-zinc-400 space-y-1.5">
+        <li>Eğer bu tarayıcıda YouTube hesabın açık değilse aşağıdaki butonla yeni sekmede YouTube'a giriş yap.</li>
+        <li>Safari veya mobil tarayıcı kullanıyorsan Ayarlar'dan <strong>"Siteler Arası Takibi Engelle"</strong> seçeneğinin gömülü oynatıcı çerezlerini bloklamadığından emin ol.</li>
+        <li>Giriş yaptıktan sonra <strong>Oynatıcıyı Yenile</strong> butonuna bas.</li>
+      </ol>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <a href="https://accounts.google.com/ServiceLogin?service=youtube" target="_blank" rel="noopener noreferrer"
+          class="min-h-[38px] px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white flex items-center">
+          YouTube'da Oturum Aç
+        </a>
+        <button type="button" id="reload-yt-player-btn"
+          class="min-h-[38px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">
+          Oynatıcıyı Yenile
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
     // --- Durum Değişkenleri ---
     let peer = null;
-    const connections = new Map();
+    const dataConnections = new Map();
+    const mediaCalls = new Map();
+    let localAvStream = null;
+    let localScreenStream = null;
+    let isMicEnabled = false;
+    let isCamEnabled = false;
+
     let player = null;
     let isPlayerReady = false;
     let ignoreNextStateChange = false;
-    let currentVideoId = 'jfKfPfyJRdk'; // Varsayılan lofi yayın
+    let currentVideoId = 'jfKfPfyJRdk';
+    let activeTab = 'youtube';
 
     // --- DOM Elemanları ---
     const myPeerIdEl = document.getElementById('my-peer-id');
@@ -204,8 +340,50 @@
     const chatMessages = document.getElementById('chat-messages');
     const chatInput = document.getElementById('chat-input');
     const urlInput = document.getElementById('youtube-url-input');
+    const stageBox = document.getElementById('stage-box');
+    const chatPanel = document.getElementById('chat-panel');
 
-    // --- Kısa ve Okunabilir Oda Kodu Üretici ---
+    // --- Büyük Ekranda Chat Yüksekliğini Video Kutusunun Alt Bitimine Hizalama ---
+    function syncChatHeightToVideo() {
+      if (window.innerWidth >= 1024 && stageBox && chatPanel) {
+        const videoHeight = stageBox.getBoundingClientRect().height;
+        if (videoHeight > 120) {
+          chatPanel.style.height = `${Math.round(videoHeight)}px`;
+        }
+      } else if (chatPanel) {
+        chatPanel.style.height = '';
+      }
+    }
+
+    const resizeObserver = new ResizeObserver(() => syncChatHeightToVideo());
+    resizeObserver.observe(stageBox);
+    window.addEventListener('resize', syncChatHeightToVideo);
+
+    // --- Sekme Değiştirme (YouTube / Ekran Paylaş / Kamera & Ses) ---
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isTarget = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-rose-600', isTarget);
+        btn.classList.toggle('text-white', isTarget);
+        btn.classList.toggle('shadow', isTarget);
+        btn.classList.toggle('text-zinc-400', !isTarget);
+      });
+
+      document.getElementById('view-youtube').classList.toggle('hidden', tabName !== 'youtube');
+      document.getElementById('view-screen').classList.toggle('hidden', tabName !== 'screen');
+      document.getElementById('view-av').classList.toggle('hidden', tabName !== 'av');
+      document.getElementById('youtube-toolbar').classList.toggle('hidden', tabName !== 'youtube');
+
+      updatePipVisibility();
+      requestAnimationFrame(syncChatHeightToVideo);
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // --- Kısa Oda ID ---
     function generateShortId() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let id = 'EKR-';
@@ -213,7 +391,7 @@
       return id;
     }
 
-    // --- PeerJS Başlatma ---
+    // --- PeerJS Kurulumu ---
     function initPeer() {
       const customId = generateShortId();
       peer = new Peer(customId, { debug: 1 });
@@ -223,8 +401,14 @@
         setStatus('online', 'Bağlantıya hazır');
       });
 
-      peer.on('connection', (conn) => {
-        setupConnection(conn);
+      peer.on('connection', (conn) => setupDataConnection(conn));
+
+      // Gelen Ses / Kamera / Ekran Paylaşımı Çağrıları
+      peer.on('call', (call) => {
+        const streamType = call.metadata?.streamType || 'av';
+        // Yerel kamera/ses varsa karşı tarafa da gönder, yoksa boş stream ile yanıtla
+        call.answer(streamType === 'av' ? localAvStream : undefined);
+        handleIncomingMediaCall(call, streamType);
       });
 
       peer.on('error', (err) => {
@@ -242,17 +426,15 @@
     }
 
     function updatePeerCount() {
-      const count = connections.size + 1;
-      peerCountBadge.textContent = `${count} Kişi`;
+      peerCountBadge.textContent = `${dataConnections.size + 1} Kişi`;
     }
 
-    function setupConnection(conn) {
+    function setupDataConnection(conn) {
       conn.on('open', () => {
-        connections.set(conn.peer, conn);
+        dataConnections.set(conn.peer, conn);
         updatePeerCount();
         appendSystemMessage(`${conn.peer} odaya katıldı.`);
 
-        // Yeni katılana mevcut videoyu ve zamanı gönder
         if (isPlayerReady) {
           conn.send({
             type: 'sync',
@@ -261,24 +443,32 @@
             state: player.getPlayerState()
           });
         }
+
+        // Aktif kamera/mikrofon veya ekran paylaşımı varsa yeni gelene de aktar
+        if (localAvStream) {
+          const call = peer.call(conn.peer, localAvStream, { metadata: { streamType: 'av' } });
+          handleIncomingMediaCall(call, 'av');
+        }
+        if (localScreenStream) {
+          peer.call(conn.peer, localScreenStream, { metadata: { streamType: 'screen' } });
+        }
       });
 
       conn.on('data', (data) => handleIncomingData(data, conn.peer));
 
       conn.on('close', () => {
-        connections.delete(conn.peer);
+        dataConnections.delete(conn.peer);
         updatePeerCount();
         appendSystemMessage(`${conn.peer} odadan ayrıldı.`);
       });
     }
 
     function broadcast(payload) {
-      connections.forEach((conn) => {
+      dataConnections.forEach((conn) => {
         if (conn.open) conn.send(payload);
       });
     }
 
-    // --- Gelen Verileri İşleme ---
     function handleIncomingData(data, senderId) {
       if (!data || !data.type) return;
 
@@ -288,6 +478,7 @@
         currentVideoId = data.videoId;
         ignoreNextStateChange = true;
         player.loadVideoById(currentVideoId);
+        switchTab('youtube');
         appendSystemMessage(`${senderId} yeni bir video açtı.`);
       } else if (data.type === 'sync' && isPlayerReady) {
         ignoreNextStateChange = true;
@@ -297,31 +488,222 @@
         } else if (Math.abs(player.getCurrentTime() - data.time) > 1.5) {
           player.seekTo(data.time, true);
         }
-
-        if (data.state === YT.PlayerState.PLAYING) {
-          player.playVideo();
-        } else if (data.state === YT.PlayerState.PAUSED) {
-          player.pauseVideo();
-        }
+        if (data.state === YT.PlayerState.PLAYING) player.playVideo();
+        else if (data.state === YT.PlayerState.PAUSED) player.pauseVideo();
         setTimeout(() => { ignoreNextStateChange = false; }, 600);
+      } else if (data.type === 'screen-stopped') {
+        stopRemoteScreenDisplay();
+        appendSystemMessage(`${senderId} ekran paylaşımını durdurdu.`);
       }
     }
 
-    // --- YouTube IFrame API ---
-    window.onYouTubeIframeAPIReady = function () {
+    // --- Gelen Medya Akışlarını (Kamera/Ses ve Ekran) Yönetme ---
+    function handleIncomingMediaCall(call, streamType) {
+      mediaCalls.set(`${call.peer}-${streamType}`, call);
+
+      call.on('stream', (remoteStream) => {
+        if (streamType === 'screen') {
+          const screenVid = document.getElementById('screen-video');
+          screenVid.srcObject = remoteStream;
+          screenVid.classList.remove('hidden');
+          document.getElementById('screen-placeholder').classList.add('hidden');
+          switchTab('screen');
+          appendSystemMessage(`${call.peer} ekranını paylaşıyor.`);
+        } else {
+          const remoteCam = document.getElementById('remote-cam-video');
+          const pipRemote = document.getElementById('pip-remote-video');
+          remoteCam.srcObject = remoteStream;
+          pipRemote.srcObject = remoteStream;
+          remoteCam.classList.remove('hidden');
+          document.getElementById('remote-cam-placeholder').classList.add('hidden');
+          document.getElementById('pip-remote-box').classList.remove('hidden');
+          updatePipVisibility();
+        }
+      });
+
+      call.on('close', () => {
+        if (streamType === 'screen') {
+          stopRemoteScreenDisplay();
+        } else {
+          document.getElementById('remote-cam-video').classList.add('hidden');
+          document.getElementById('remote-cam-placeholder').classList.remove('hidden');
+          document.getElementById('pip-remote-box').classList.add('hidden');
+          updatePipVisibility();
+        }
+      });
+    }
+
+    function updatePipVisibility() {
+      const pipOverlay = document.getElementById('pip-av-overlay');
+      const hasLocalVideo = localAvStream && localAvStream.getVideoTracks().some(t => t.enabled);
+      const hasRemoteStream = !document.getElementById('pip-remote-box').classList.contains('hidden');
+      const shouldShow = activeTab !== 'av' && (hasLocalVideo || hasRemoteStream);
+      pipOverlay.classList.toggle('hidden', !shouldShow);
+    }
+
+    // --- Kamera & Mikrofon Kontrolleri ---
+    async function ensureLocalAvStream(needVideo, needAudio) {
+      if (!localAvStream) {
+        localAvStream = await navigator.mediaDevices.getUserMedia({
+          video: needVideo ? { width: { ideal: 640 }, height: { ideal: 360 } } : false,
+          audio: needAudio
+        });
+      } else {
+        if (needVideo && localAvStream.getVideoTracks().length === 0) {
+          const vStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 } } });
+          localAvStream.addTrack(vStream.getVideoTracks()[0]);
+        }
+        if (needAudio && localAvStream.getAudioTracks().length === 0) {
+          const aStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          localAvStream.addTrack(aStream.getAudioTracks()[0]);
+        }
+      }
+
+      // Bağlı tüm eşlere medya çağrısı gönder
+      dataConnections.forEach((_, peerId) => {
+        const call = peer.call(peerId, localAvStream, { metadata: { streamType: 'av' } });
+        handleIncomingMediaCall(call, 'av');
+      });
+    }
+
+    document.getElementById('toggle-mic-btn').addEventListener('click', async () => {
+      try {
+        if (!isMicEnabled) {
+          await ensureLocalAvStream(isCamEnabled, true);
+          localAvStream.getAudioTracks().forEach(t => t.enabled = true);
+          isMicEnabled = true;
+        } else {
+          if (localAvStream) localAvStream.getAudioTracks().forEach(t => t.enabled = false);
+          isMicEnabled = false;
+        }
+        const btn = document.getElementById('toggle-mic-btn');
+        const label = document.getElementById('mic-label');
+        const icon = document.getElementById('mic-icon');
+        btn.classList.toggle('border-emerald-500/50', isMicEnabled);
+        btn.classList.toggle('bg-emerald-950/40', isMicEnabled);
+        icon.classList.toggle('text-emerald-400', isMicEnabled);
+        label.textContent = isMicEnabled ? 'Mikrofon Açık' : 'Mikrofon Kapalı';
+      } catch (err) {
+        appendSystemMessage('Mikrofon izni alınamadı: ' + err.message);
+      }
+    });
+
+    document.getElementById('toggle-cam-btn').addEventListener('click', async () => {
+      try {
+        if (!isCamEnabled) {
+          await ensureLocalAvStream(true, isMicEnabled);
+          localAvStream.getVideoTracks().forEach(t => t.enabled = true);
+          isCamEnabled = true;
+
+          const localVid = document.getElementById('local-cam-video');
+          const pipLocal = document.getElementById('pip-local-video');
+          localVid.srcObject = localAvStream;
+          pipLocal.srcObject = localAvStream;
+          localVid.classList.remove('hidden');
+          document.getElementById('local-cam-placeholder').classList.add('hidden');
+          document.getElementById('pip-local-box').classList.remove('hidden');
+        } else {
+          if (localAvStream) localAvStream.getVideoTracks().forEach(t => t.enabled = false);
+          isCamEnabled = false;
+          document.getElementById('local-cam-video').classList.add('hidden');
+          document.getElementById('local-cam-placeholder').classList.remove('hidden');
+          document.getElementById('pip-local-box').classList.add('hidden');
+        }
+
+        const btn = document.getElementById('toggle-cam-btn');
+        const label = document.getElementById('cam-label');
+        const icon = document.getElementById('cam-icon');
+        btn.classList.toggle('border-emerald-500/50', isCamEnabled);
+        btn.classList.toggle('bg-emerald-950/40', isCamEnabled);
+        icon.classList.toggle('text-emerald-400', isCamEnabled);
+        label.textContent = isCamEnabled ? 'Kamera Açık' : 'Kamera Kapalı';
+        updatePipVisibility();
+      } catch (err) {
+        appendSystemMessage('Kamera izni alınamadı: ' + err.message);
+      }
+    });
+
+    // --- Ekran Paylaşımı (Sistem Sesi Destekli) ---
+    async function toggleScreenShare() {
+      if (localScreenStream) {
+        stopLocalScreenShare();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        appendSystemMessage('Bu cihaz veya tarayıcı ekran paylaşımı başlatmayı desteklemiyor (yalnızca karşı tarafın ekranını izleyebilirsiniz).');
+        return;
+      }
+
+      try {
+        localScreenStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { cursor: 'always' },
+          audio: true
+        });
+
+        const screenVid = document.getElementById('screen-video');
+        screenVid.srcObject = localScreenStream;
+        screenVid.muted = true; // Kendi sesinin yankı yapmasını önle
+        screenVid.classList.remove('hidden');
+        document.getElementById('screen-placeholder').classList.add('hidden');
+        document.getElementById('screen-btn-label').textContent = 'Paylaşımı Durdur';
+        switchTab('screen');
+
+        dataConnections.forEach((_, peerId) => {
+          peer.call(peerId, localScreenStream, { metadata: { streamType: 'screen' } });
+        });
+
+        localScreenStream.getVideoTracks()[0].onended = () => stopLocalScreenShare();
+      } catch (err) {
+        appendSystemMessage('Ekran paylaşımı başlatılamadı.');
+      }
+    }
+
+    function stopLocalScreenShare() {
+      if (localScreenStream) {
+        localScreenStream.getTracks().forEach(t => t.stop());
+        localScreenStream = null;
+      }
+      stopRemoteScreenDisplay();
+      document.getElementById('screen-btn-label').textContent = 'Ekranı Yansıt';
+      broadcast({ type: 'screen-stopped' });
+    }
+
+    function stopRemoteScreenDisplay() {
+      const screenVid = document.getElementById('screen-video');
+      screenVid.srcObject = null;
+      screenVid.classList.add('hidden');
+      document.getElementById('screen-placeholder').classList.remove('hidden');
+    }
+
+    document.getElementById('share-screen-btn').addEventListener('click', toggleScreenShare);
+    document.getElementById('start-screen-cta').addEventListener('click', toggleScreenShare);
+
+    // --- YouTube IFrame API (Standart youtube.com hostu ile Premium/Hesap çerezleri aktif) ---
+    function createYouTubePlayer() {
+      if (player && typeof player.destroy === 'function') {
+        player.destroy();
+      }
       player = new YT.Player('yt-player', {
+        host: 'https://www.youtube.com',
         videoId: currentVideoId,
         playerVars: {
           playsinline: 1,
           rel: 0,
-          modestbranding: 1
+          modestbranding: 1,
+          origin: window.location.origin
         },
         events: {
-          onReady: () => { isPlayerReady = true; },
+          onReady: () => {
+            isPlayerReady = true;
+            syncChatHeightToVideo();
+          },
           onStateChange: onPlayerStateChange
         }
       });
-    };
+    }
+
+    window.onYouTubeIframeAPIReady = createYouTubePlayer;
 
     function onPlayerStateChange(event) {
       if (ignoreNextStateChange) {
@@ -339,10 +721,20 @@
     }
 
     function extractYouTubeId(url) {
-      const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts|live)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
       const match = url.match(regExp);
       return match ? match[1] : null;
     }
+
+    // --- YouTube Oturum Modalı ---
+    const ytModal = document.getElementById('yt-login-modal');
+    document.getElementById('yt-login-helper-btn').addEventListener('click', () => ytModal.classList.remove('hidden'));
+    document.getElementById('close-yt-modal').addEventListener('click', () => ytModal.classList.add('hidden'));
+    document.getElementById('reload-yt-player-btn').addEventListener('click', () => {
+      ytModal.classList.add('hidden');
+      createYouTubePlayer();
+      appendSystemMessage('YouTube oynatıcı oturum çerezleriyle yenilendi.');
+    });
 
     // --- Sohbet Yardımcıları ---
     function appendChatMessage(sender, text, isSelf) {
@@ -389,9 +781,9 @@
 
     document.getElementById('connect-btn').addEventListener('click', () => {
       const targetId = remoteIdInput.value.trim().toUpperCase();
-      if (!targetId || targetId === peer.id || connections.has(targetId)) return;
+      if (!targetId || targetId === peer.id || dataConnections.has(targetId)) return;
       const conn = peer.connect(targetId, { reliable: true });
-      setupConnection(conn);
+      setupDataConnection(conn);
       remoteIdInput.value = '';
     });
 
@@ -433,16 +825,9 @@
       chatMessages.innerHTML = '';
     });
 
-    // Büyük ekranda sohbet panelini aç/kapat (Sinema Modu)
-    const theaterBtn = document.getElementById('theater-btn');
-    const chatPanel = document.getElementById('chat-panel');
-    theaterBtn.addEventListener('click', () => {
-      const isHidden = chatPanel.classList.toggle('lg:hidden');
-      theaterBtn.querySelector('span').textContent = isHidden ? 'Sohbeti Göster' : 'Paneli Gizle';
-    });
-
     // Başlat
     initPeer();
+    setTimeout(syncChatHeightToVideo, 100);
   </script>
 </body>
 </html>
