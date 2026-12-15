@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ekranım — Senkron İzle & Ekran Paylaş</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.3); opacity: 0; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background: currentColor;
+      animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+      z-index: -1;
+    }
+    @keyframes floatEmoji {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      20% { opacity: 1; transform: translateY(-20px) scale(1.15); }
+      100% { transform: translateY(-180px) scale(1); opacity: 0; }
+    }
+    .floating-emoji {
+      position: absolute;
+      bottom: 24px;
+      font-size: 2.25rem;
+      pointer-events: none;
+      animation: floatEmoji 2.2s ease-out forwards;
+      z-index: 40;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 select-none">
+
+  <!-- Toast Bildirim Alanı -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Üst Bilgi Çubuğu (Header) -->
+  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-xl border-b border-zinc-800/80 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-rose-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight">Ekranım</h1>
+          <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700/70">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+            <span id="statusText">Hazırlanıyor...</span>
+          </span>
+        </div>
+        <p class="text-[11px] text-zinc-400 hidden sm:block">Kayıtsız Senkron YouTube & Canlı Paylaşım Odası</p>
+      </div>
+    </div>
+
+    <!-- Oda Kodu & Hızlı İşlemler -->
+    <div class="flex items-center gap-2">
+      <div id="roomCodeBox" class="hidden sm:flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5">
+        <span class="text-[11px] text-zinc-400 font-medium">ODA KODU:</span>
+        <span id="headerRoomCode" class="font-mono font-bold text-sm tracking-wider text-indigo-400">---</span>
+        <button onclick="copyRoomCode()" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 transition" title="Kodu Kopyala">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Sohbet Çekmecesi Butonu -->
+      <button id="toggleChatBtn" onclick="toggleChat()" class="relative min-h-[42px] px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 flex items-center gap-2 text-sm font-semibold transition">
+        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+        </svg>
+        <span class="hidden md:inline">Sohbet</span>
+        <span id="unreadBadge" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- GİRİŞ / ODA SEÇİM EKRANI -->
+  <main id="lobbyView" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-2xl grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      
+      <!-- Oda Oluştur Kartı -->
+      <div class="bg-zinc-900/80 border border-zinc-800 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
+        <div>
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </div>
+          <h2 class="text-xl font-bold mb-1.5">Yeni Oda Oluştur</h2>
+          <p class="text-sm text-zinc-400 leading-relaxed mb-5">
+            Odan otomatik hazırlandı. Kodu arkadaşınla paylaş; ister birlikte YouTube keşfedin ister ekran/kamera yayınlayın.
+          </p>
+          <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 mb-5 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-zinc-500 font-semibold block">Senin Oda Kodun</span>
+              <span id="lobbyRoomCode" class="font-mono text-2xl font-extrabold tracking-widest text-indigo-400">------</span>
+            </div>
+            <button onclick="copyRoomCode()" class="min-h-[44px] px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-sm font-semibold flex items-center gap-2 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Kopyala
+            </button>
+          </div>
+        </div>
+        <button onclick="enterHostRoom()" class="w-full min-h-[52px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+          Odaya Gir ve Başlat
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Odaya Katıl Kartı -->
+      <div class="bg-zinc-900/80 border border-zinc-800 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
+        <div>
+          <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" />
+            </svg>
+          </div>
+          <h2 class="text-xl font-bold mb-1.5">Odaya Katıl</h2>
+          <p class="text-sm text-zinc-400 leading-relaxed mb-5">
+            Arkadaşının paylaştığı 6 haneli oda kodunu girerek anında aynı oturuma bağlan.
+          </p>
+          <div class="mb-5">
+            <label class="text-xs font-semibold text-zinc-400 block mb-2">6 HANELİ ODA KODU</label>
+            <input id="joinCodeInput" type="text" maxlength="7" placeholder="Örn: KNY-428"
+              class="w-full min-h-[56px] bg-zinc-950 border border-zinc-800 focus:border-rose-500 rounded-2xl px-4 text-center font-mono text-2xl font-bold tracking-widest uppercase outline-none transition"
+              oninput="formatCodeInput(this)" />
+          </div>
+        </div>
+        <button onclick="joinPeerRoom()" class="w-full min-h-[52px] rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2">
+          Odaya Bağlan
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- AKTİF ODA EKRANI (TABLET OPTİMİZE) -->
+  <div id="roomView" class="hidden flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    
+    <!-- Sol / Ana Medya Alanı -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-y-auto no-scrollbar">
+      
+      <!-- Mod Seçici Üst Bar & Mobil Oda Kodu -->
+      <div class="px-3 sm:px-5 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-900">
+        <div class="flex items-center bg-zinc-900 p-1 rounded-2xl border border-zinc-800 w-full sm:w-auto">
+          <button id="tabYoutube" onclick="switchMode('youtube')" class="flex-1 sm:flex-initial min-h-[42px] px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-rose-600 text-white shadow transition">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            YouTube Birlikte İzle
+          </button>
+          <button id="tabShare" onclick="switchMode('share')" class="flex-1 sm:flex-initial min-h-[42px] px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            Ekran & Kamera Paylaş
+          </button>
+        </div>
+
+        <!-- Küçük ekranlar için oda kodu kopyalama -->
+        <div class="flex sm:hidden items-center justify-between w-full bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-1.5">
+          <span class="text-xs text-zinc-400">Oda Kodu: <strong id="mobileRoomCode" class="font-mono text-indigo-400">---</strong></span>
+          <button onclick="copyRoomCode()" class="text-xs font-bold text-indigo-400 px-2 py-1 rounded-lg bg-indigo-500/10">Kopyala</button>
+        </div>
+      </div>
+
+      <!-- 1. BÖLÜM: YOUTUBE BİRLİKTE İZLE (DOĞRUDAN ARAMA & KEŞİF ARAYÜZÜ) -->
+      <section id="youtubeSection" class="flex-1 flex flex-col p-3 sm:p-5 gap-4">
+        
+        <!-- Oynatıcı Konteyneri -->
+        <div class="relative w-full aspect-video max-h-[54vh] bg-black rounded-2xl sm:rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl">
+          <div id="ytPlayer" class="w-full h-full"></div>
+          <div id="emojiLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+        </div>
+
+        <!-- Şu An Oynatılan Bilgi & Canlı Emoji Tepki Çubuğu -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-zinc-900/70 border border-zinc-800/80 rounded-2xl px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 text-[11px] font-bold">SENKRON AKTİF</span>
+              <span id="ytSyncNote" class="text-xs text-zinc-400 truncate">İki taraftan biri durdurursa diğerinde de durur</span>
+            </div>
+            <h3 id="currentVideoTitle" class="font-bold text-sm sm:text-base text-zinc-100 truncate mt-1">Lofi Hip Hop Radio - Ders & Odaklanma</h3>
+          </div>
+
+          <!-- Canlı Tepki Emojileri -->
+          <div class="flex items-center gap-1.5">
+            <button onclick="sendReaction('🔥')" class="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-90 text-lg flex items-center justify-center transition">🔥</button>
+            <button onclick="sendReaction('😂')" class="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-90 text-lg flex items-center justify-center transition">😂</button>
+            <button onclick="sendReaction('❤️')" class="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-90 text-lg flex items-center justify-center transition">❤️</button>
+            <button onclick="sendReaction('👏')" class="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-90 text-lg flex items-center justify-center transition">👏</button>
+          </div>
+        </div>
+
+        <!-- Doğrudan YouTube Arama & Keşif Paneli (Link Zorunluluğu Yok) -->
+        <div class="bg-zinc-900/50 border border-zinc-800/80 rounded-3xl p-4 flex flex-col gap-3.5">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <svg class="w-5 h-5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input id="ytSearchInput" type="text" placeholder="YouTube'da ara (şarkı, kanal, konu) veya istersen link yapıştır..."
+                class="w-full min-h-[48px] bg-zinc-950 border border-zinc-800 focus:border-rose-500 rounded-2xl pl-11 pr-4 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition"
+                onkeydown="if(event.key==='Enter') handleYoutubeSearch()" />
+            </div>
+            <button onclick="handleYoutubeSearch()" class="min-h-[48px] px-6 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-bold text-sm transition shrink-0">
+              Ara / Aç
+            </button>
+          </div>
+
+          <!-- Kategori Çipleri -->
+          <div id="categoryChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="filterCategory('all', this)" class="cat-chip active min-h-[38px] px-4 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-950 shrink-0 transition">Tümü</button>
+            <button onclick="filterCategory('lofi', this)" class="cat-chip min-h-[38px] px-4 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 shrink-0 transition">Lo-Fi & Odak</button>
+            <button onclick="filterCategory('music', this)" class="cat-chip min-h-[38px] px-4 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 shrink-0 transition">Müzik & Akustik</button>
+            <button onclick="filterCategory('nature', this)" class="cat-chip min-h-[38px] px-4 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 shrink-0 transition">Doğa & Kamp</button>
+            <button onclick="filterCategory('science', this)" class="cat-chip min-h-[38px] px-4 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 shrink-0 transition">Bilim & Uzay</button>
+            <button onclick="filterCategory('gaming', this)" class="cat-chip min-h-[38px] px-4 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 shrink-0 transition">Oyun & Soundtrack</button>
+          </div>
+
+          <!-- Video Sonuç Kartları Grid -->
+          <div id="ytResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            <!-- JS ile doldurulacak -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. BÖLÜM: EKRAN & KAMERA PAYLAŞIMI -->
+      <section id="shareSection" class="hidden flex-1 flex flex-col p-3 sm:p-5 gap-4">
+        <div class="relative w-full aspect-video max-h-[58vh] bg-zinc-900 rounded-2xl sm:rounded-3xl overflow-hidden border border-zinc-800 flex items-center justify-center shadow-2xl">
+          <video id="streamVideo" autoplay playsinline class="w-full h-full object-contain hidden"></video>
+          
+          <div id="streamPlaceholder" class="text-center p-6 max-w-md">
+            <div class="w-16 h-16 rounded-3xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto mb-4">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold mb-1">Canlı Yayın Bekleniyor</h3>
+            <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              Aşağıdaki butonlardan ekran paylaşımını (masaüstü tarayıcılarda), tablet kamerasını veya simülasyon test yayınını başlatabilirsin.
+            </p>
+          </div>
+
+          <div id="liveBadge" class="hidden absolute top-4 left-4 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold tracking-wide flex items-center gap-1.5 shadow-lg">
+            <span class="w-2 h-2 rounded-full bg-white animate-ping"></span> CANLI YAYIN
+          </div>
+        </div>
+
+        <!-- Tablet Dostu Yayın Kontrolleri -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button onclick="startScreenShare()" class="min-h-[52px] px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            Ekranı & Sesi Paylaş
+          </button>
+
+          <button onclick="startCameraShare()" class="min-h-[52px] px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-100 font-bold text-sm flex items-center justify-center gap-2 border border-zinc-700 transition">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Kamera & Mikrofon
+          </button>
+
+          <button onclick="startSimulatedStream()" class="min-h-[52px] px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-100 font-bold text-sm flex items-center justify-center gap-2 border border-zinc-700 transition">
+            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Test Yayını Başlat
+          </button>
+        </div>
+
+        <button id="stopStreamBtn" onclick="stopCurrentStream()" class="hidden w-full min-h-[48px] rounded-2xl bg-rose-600/20 border border-rose-500/40 text-rose-400 font-bold text-sm hover:bg-rose-600/30 transition">
+          Yayını Durdur
+        </button>
+      </section>
+    </div>
+
+    <!-- Sağ Yan Sohbet Çekmecesi (Tablet ve Mobil Uyumlu) -->
+    <aside id="chatDrawer" class="hidden lg:flex flex-col w-full lg:w-80 xl:w-96 bg-zinc-900/95 lg:bg-zinc-900/60 border-t lg:border-t-0 lg:border-l border-zinc-800 fixed lg:static inset-x-0 bottom-0 h-[55vh] lg:h-auto z-40 shadow-2xl lg:shadow-none">
+      <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <h3 class="font-bold text-sm">Oda Sohbeti & Hareketler</h3>
+        </div>
+        <button onclick="toggleChat()" class="lg:hidden p-1.5 rounded-lg bg-zinc-800 text-zinc-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 text-sm">
+        <div class="text-center text-xs text-zinc-500 py-2">Odaya hoş geldin! Tüm oynatma hareketleri ve mesajlar burada görünür.</div>
+      </div>
+
+      <div class="p-3 border-t border-zinc-800 flex items-center gap-2 bg-zinc-950/60">
+        <input id="chatInput" type="text" placeholder="Mesaj yaz..."
+          class="flex-1 min-h-[44px] bg-zinc-900 border border-zinc-800 focus:border-indigo-500 rounded-xl px-3.5 text-sm outline-none"
+          onkeydown="if(event.key==='Enter') sendChatMessage()" />
+        <button onclick="sendChatMessage()" class="min-h-[44px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-sm transition">
+          Gönder
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // --- DURUM DEĞİŞKENLERİ ---
+    let peer = null;
+    let dataConn = null;
+    let mediaCall = null;
+    let localStream = null;
+    let myRoomCode = generateRoomCode();
+    let isHost = false;
+    let ytPlayer = null;
+    let isRemoteAction = false;
+    let lastSyncTime = 0;
+    let unreadCount = 0;
+    let currentVideoId = 'jfKfPfyJRdk';
+
+    // Dahili Zengin YouTube Keşif Kataloğu
+    const VIDEO_CATALOG = [
+      { id: 'jfKfPfyJRdk', title: 'lofi hip hop radio - beats to relax/study to', channel: 'Lofi Girl', category: 'lofi', duration: 'CANLI' },
+      { id: '4xDzrJKXOOY', title: 'synthwave radio - beats to chill/game to', channel: 'Lofi Girl', category: 'lofi', duration: 'CANLI' },
+      { id: '5qap5aO4i9A', title: 'Sakin Yağmur ve Şömine Sesi — Gece Odaklanma', channel: 'Doğa Sesleri', category: 'nature', duration: '3:00:00' },
+      { id: 'eKFTSSKCzWA', title: 'Orman Deresi ve Kuş Sesleri — Kamp Atmosferi', channel: 'Relaxing Nature', category: 'nature', duration: '2:15:10' },
+      { id: 'RubBzkZzpUA', title: 'Evrenin Sınırlarına Yolculuk — 4K Uzay Belgeseli', channel: 'Bilim & Uzay', category: 'science', duration: '44:12' },
+      { id: 'libKVRa01L8', title: 'Güneş Sistemi 101 | National Geographic', channel: 'National Geographic', category: 'science', duration: '04:11' },
+      { id: 'DWcJFNfaw9c', title: 'Akustik Gitar & Piyano Dinletisi', channel: 'Acoustic Mood', category: 'music', duration: '1:12:45' },
+      { id: '21X5lGlDOfg', title: 'NASA Live: Dünya Yörüngesinden Canlı Yayın', channel: 'NASA', category: 'science', duration: 'CANLI' },
+      { id: 'C41q2b2b6X4', title: 'Minecraft Rahatlatıcı Piyano Müzikleri (C418)', channel: 'GameOST', category: 'gaming', duration: '58:20' }
+    ];
+
+    // --- BAŞLANGIÇ ---
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('lobbyRoomCode').textContent = myRoomCode;
+      document.getElementById('headerRoomCode').textContent = myRoomCode;
+      document.getElementById('mobileRoomCode').textContent = myRoomCode;
+      renderVideoCatalog(VIDEO_CATALOG);
+      initPeer(myRoomCode.replace('-', ''));
+    });
+
+    function generateRoomCode() {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const l = Array.from({ length: 3 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+      const n = Math.floor(100 + Math.random() * 900);
+      return `${l}-${n}`;
+    }
+
+    function formatCodeInput(el) {
+      let val = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (val.length > 3) val = val.slice(0, 3) + '-' + val.slice(3, 6);
+      el.value = val;
+    }
+
+    function copyRoomCode() {
+      const code = document.getElementById('headerRoomCode').textContent;
+      navigator.clipboard?.writeText(code);
+      showToast(`Oda kodu kopyalandı: ${code}`, 'success');
+    }
+
+    // --- PEERJS BAĞLANTI ALTYAPISI ---
+    function initPeer(cleanId) {
+      if (peer) peer.destroy();
+      peer = new Peer('ekranim-' + cleanId, { debug: 1 });
+
+      peer.on('open', () => {
+        updateStatus('Hazır (Bekliyor)', 'bg-emerald-500');
+      });
+
+      peer.on('connection', (conn) => {
+        setupDataConnection(conn);
+        showToast('Arkadaşın odaya katıldı!', 'success');
+        addSystemLog('Arkadaşın odaya bağlandı.');
+        // Yeni bağlanana mevcut videoyu gönder
+        setTimeout(() => {
+          if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
+            sendData({
+              type: 'yt-load',
+              videoId: currentVideoId,
+              title: document.getElementById('currentVideoTitle').textContent,
+              time: ytPlayer.getCurrentTime() || 0,
+              playing: ytPlayer.getPlayerState() === 1
+            });
+          }
+        }, 800);
+      });
+
+      peer.on('call', (call) => {
+        call.answer();
+        call.on('stream', (remoteStream) => {
+          switchMode('share');
+          attachVideoStream(remoteStream, false);
+          showToast('Canlı yayın alındı!', 'info');
+        });
+      });
+
+      peer.on('error', (err) => {
+        console.error(err);
+        if (err.type === 'peer-unavailable') {
+          showToast('Oda bulunamadı. Kodu kontrol edip tekrar dene.', 'error');
+          updateStatus('Oda Bulunamadı', 'bg-rose-500');
+        } else {
+          updateStatus('Bağlantı Yenileniyor', 'bg-amber-500');
+        }
+      });
+    }
+
+    function enterHostRoom() {
+      isHost = true;
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('roomView').classList.remove('hidden');
+      document.getElementById('roomCodeBox').classList.remove('hidden');
+      showToast('Oda açıldı! Kodu arkadaşınla paylaşabilirsin.', 'info');
+    }
+
+    function joinPeerRoom() {
+      const raw = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      const clean = raw.replace(/[^A-Z0-9]/g, '');
+      if (clean.length < 6) {
+        showToast('Lütfen 6 haneli oda kodunu eksiksiz gir.', 'error');
+        return;
+      }
+
+      isHost = false;
+      document.getElementById('headerRoomCode').textContent = raw;
+      document.getElementById('mobileRoomCode').textContent = raw;
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('roomView').classList.remove('hidden');
+      document.getElementById('roomCodeBox').classList.remove('hidden');
+
+      updateStatus('Bağlanıyor...', 'bg-amber-500');
+      const conn = peer.connect('ekranim-' + clean, { reliable: true });
+      setupDataConnection(conn);
+    }
+
+    function setupDataConnection(conn) {
+      dataConn = conn;
+      conn.on('open', () => {
+        updateStatus('Bağlı (2 Kişi)', 'bg-emerald-500');
+        addSystemLog('Senkron bağlantı kuruldu.');
+      });
+
+      conn.on('data', (data) => handleIncomingData(data));
+
+      conn.on('close', () => {
+        updateStatus('Bağlantı Koptu', 'bg-rose-500');
+        addSystemLog('Karşı taraf odadan ayrıldı.');
+        showToast('Karşı taraf odadan ayrıldı.', 'error');
+      });
+    }
+
+    function sendData(payload) {
+      if (dataConn && dataConn.open) {
+        dataConn.send(payload);
+      }
+    }
+
+    function handleIncomingData(data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'chat') {
+        appendChatMessage('Arkadaşın', data.text, false);
+      } else if (data.type === 'reaction') {
+        spawnFloatingEmoji(data.emoji);
+      } else if (data.type === 'yt-load') {
+        isRemoteAction = true;
+        currentVideoId = data.videoId;
+        document.getElementById('currentVideoTitle').textContent = data.title || 'YouTube Videosu';
+        if (ytPlayer && ytPlayer.loadVideoById) {
+          ytPlayer.loadVideoById({ videoId: data.videoId, startSeconds: data.time || 0 });
+          if (!data.playing) setTimeout(() => ytPlayer.pauseVideo(), 400);
+        }
+        addSystemLog(`Video değiştirildi: ${data.title}`);
+        setTimeout(() => { isRemoteAction = false; }, 1000);
+      } else if (data.type === 'yt-state') {
+        if (!ytPlayer || typeof ytPlayer.seekTo !== 'function') return;
+        isRemoteAction = true;
+        const diff = Math.abs((ytPlayer.getCurrentTime() || 0) - data.time);
+        if (diff > 1.5) ytPlayer.seekTo(data.time, true);
+
+        if (data.state === 'play') {
+          ytPlayer.playVideo();
+          addSystemLog('Arkadaşın videoyu başlattı.');
+        } else if (data.state === 'pause') {
+          ytPlayer.pauseVideo();
+          addSystemLog('Arkadaşın videoyu durdurdu.');
+        }
+        setTimeout(() => { isRemoteAction = false; }, 700);
+      }
+    }
+
+    // --- YOUTUBE IFRAME API & SENKRONİZASYON ---
+    function onYouTubeIframeAPIReady() {
+      ytPlayer = new YT.Player('ytPlayer', {
+        videoId: currentVideoId,
+        playerVars: {
+          autoplay: 0,
+          controls: 1,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1
+        },
+        events: {
+          onStateChange: onPlayerStateChange
+        }
+      });
+    }
+
+    function onPlayerStateChange(event) {
+      if (isRemoteAction) return;
+      const now = Date.now();
+      if (now - lastSyncTime < 450) return;
+      lastSyncTime = now;
+
+      const currentTime = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+
+      if (event.data === YT.PlayerState.PLAYING) {
+        sendData({ type: 'yt-state', state: 'play', time: currentTime });
+      } else if (event.data === YT.PlayerState.PAUSED) {
+        sendData({ type: 'yt-state', state: 'pause', time: currentTime });
+      }
+    }
+
+    function selectCatalogVideo(videoId, title) {
+      currentVideoId = videoId;
+      document.getElementById('currentVideoTitle').textContent = title;
+      if (ytPlayer && ytPlayer.loadVideoById) {
+        ytPlayer.loadVideoById(videoId);
+      }
+      sendData({ type: 'yt-load', videoId, title, time: 0, playing: true });
+      addSystemLog(`Video seçildi: ${title}`);
+      showToast('Video iki ekranda da başlatıldı!', 'success');
+    }
+
+    // --- DOĞRUDAN YOUTUBE ARAMA & FİLTRELEME ---
+    function renderVideoCatalog(list) {
+      const grid = document.getElementById('ytResultsGrid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-sm text-zinc-400">Eşleşen video bulunamadı. Farklı bir kelime deneyebilir veya YouTube linki yapıştırabilirsin.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(v => `
+        <button onclick="selectCatalogVideo('${v.id}', '${escapeHtml(v.title).replace(/'/g, "\'")}')"
+          class="group text-left bg-zinc-950/90 hover:bg-zinc-800/80 border border-zinc-800/90 hover:border-rose-500/50 rounded-2xl overflow-hidden flex sm:flex-col transition active:scale-[0.98]">
+          <div class="relative w-36 sm:w-full aspect-video bg-zinc-900 shrink-0 overflow-hidden">
+            <img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="${escapeHtml(v.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/85 text-[10px] font-bold text-white">${v.duration}</span>
+          </div>
+          <div class="p-3 flex flex-col justify-between min-w-0">
+            <h4 class="font-bold text-xs sm:text-sm text-zinc-100 line-clamp-2 group-hover:text-rose-400 transition">${escapeHtml(v.title)}</h4>
+            <span class="text-[11px] text-zinc-400 mt-1.5 block">${escapeHtml(v.channel)}</span>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function filterCategory(cat, btn) {
+      document.querySelectorAll('.cat-chip').forEach(c => {
+        c.classList.remove('bg-zinc-100', 'text-zinc-950');
+        c.classList.add('bg-zinc-800', 'text-zinc-300');
+      });
+      btn.classList.remove('bg-zinc-800', 'text-zinc-300');
+      btn.classList.add('bg-zinc-100', 'text-zinc-950');
+
+      const filtered = cat === 'all' ? VIDEO_CATALOG : VIDEO_CATALOG.filter(v => v.category === cat);
+      renderVideoCatalog(filtered);
+    }
+
+    async function handleYoutubeSearch() {
+      const query = document.getElementById('ytSearchInput').value.trim();
+      if (!query) {
+        renderVideoCatalog(VIDEO_CATALOG);
+        return;
+      }
+
+      // 1. Eğer kullanıcı doğrudan YouTube URL yapıştırdıysa yakala
+      const ytRegex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+      const match = query.match(ytRegex);
+      if (match && match[1]) {
+        selectCatalogVideo(match[1], `YouTube Videosu (${match[1]})`);
+        return;
+      }
+
+      // 2. Yerel katalogda hızlı filtreleme + Piped/Invidious açık arama denemesi
+      const localMatches = VIDEO_CATALOG.filter(v =>
+        v.title.toLowerCase().includes(query.toLowerCase()) ||
+        v.channel.toLowerCase().includes(query.toLowerCase())
+      );
+
+      const grid = document.getElementById('ytResultsGrid');
+      grid.innerHTML = `<div class="col-span-full text-center py-6 text-sm text-zinc-400 animate-pulse">YouTube'da "${escapeHtml(query)}" aranıyor...</div>`;
+
+      try {
+        const res = await fetch(`https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(query)}&filter=videos`);
+        if (!res.ok) throw new Error('Arama servisi yanıt vermedi');
+        const data = await res.json();
+        const items = (data.items || []).slice(0, 9).map(item => {
+          const vid = (item.url || '').split('v=')[1] || '';
+          return {
+            id: vid,
+            title: item.title || 'YouTube Videosu',
+            channel: item.uploaderName || 'YouTube',
+            duration: item.duration > 0 ? formatSeconds(item.duration) : 'CANLI'
+          };
+        }).filter(x => x.id.length === 11);
+
+        if (items.length > 0) {
+          renderVideoCatalog(items);
+          return;
+        }
+      } catch (e) {
+        // Açık API erişilemezse yerel eşleşmeleri göster
+      }
+
+      if (localMatches.length > 0) {
+        renderVideoCatalog(localMatches);
+      } else {
+        renderVideoCatalog(VIDEO_CATALOG);
+        showToast('Canlı arama sunucusuna ulaşılamadı; önerilen listeye dönüldü.', 'info');
+      }
+    }
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    // --- EKRAN & KAMERA PAYLAŞIMI (TABLET FALLBACK DESTEKLİ) ---
+    async function startScreenShare() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        showToast('Bu tablet tarayıcısı doğrudan ekran yakalamayı desteklemiyor. Kamera veya Test Yayınını kullanabilirsin.', 'error');
+        return;
+      }
+
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        } catch (audioErr) {
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        }
+        handleLocalMediaStarted(stream, 'Ekran paylaşımı başlatıldı.');
+      } catch (err) {
+        showToast('Ekran yakalama başlatılamadı veya iptal edildi.', 'error');
+      }
+    }
+
+    async function startCameraShare() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        handleLocalMediaStarted(stream, 'Kamera & mikrofon yayını başlatıldı.');
+      } catch (err) {
+        showToast('Kamera veya mikrofon izni alınamadı.', 'error');
+      }
+    }
+
+    function startSimulatedStream() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280;
+      canvas.height = 720;
+      const ctx = canvas.getContext('2d');
+
+      let frame = 0;
+      const draw = () => {
+        frame++;
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, '#1e1b4b');
+        grad.addColorStop(1, '#311042');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 44px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Ekranım — Canlı WebRTC Test Yayını', canvas.width / 2, canvas.height / 2 - 20);
+
+        ctx.fillStyle = '#a5b4fc';
+        ctx.font = '26px monospace';
+        ctx.fillText(`Oda: ${document.getElementById('headerRoomCode').textContent} | Kare: ${frame}`, canvas.width / 2, canvas.height / 2 + 35);
+
+        if (localStream && localStream.active) requestAnimationFrame(draw);
+      };
+
+      const stream = canvas.captureStream(30);
+      localStream = stream;
+      draw();
+      handleLocalMediaStarted(stream, 'Canlı test yayını başlatıldı.');
+    }
+
+    function handleLocalMediaStarted(stream, logMsg) {
+      stopCurrentStream(false);
+      localStream = stream;
+      attachVideoStream(stream, true);
+      document.getElementById('stopStreamBtn').classList.remove('hidden');
+      addSystemLog(logMsg);
+      showToast(logMsg, 'success');
+
+      if (dataConn && dataConn.peer) {
+        mediaCall = peer.call(dataConn.peer, stream);
+      }
+
+      stream.getVideoTracks()[0].onended = () => stopCurrentStream();
+    }
+
+    function attachVideoStream(stream, isMuted) {
+      const video = document.getElementById('streamVideo');
+      video.srcObject = stream;
+      video.muted = isMuted;
+      video.classList.remove('hidden');
+      document.getElementById('streamPlaceholder').classList.add('hidden');
+      document.getElementById('liveBadge').classList.remove('hidden');
+    }
+
+    function stopCurrentStream(notify = true) {
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      if (mediaCall) {
+        mediaCall.close();
+        mediaCall = null;
+      }
+      const video = document.getElementById('streamVideo');
+      video.srcObject = null;
+      video.classList.add('hidden');
+      document.getElementById('streamPlaceholder').classList.remove('hidden');
+      document.getElementById('liveBadge').classList.add('hidden');
+      document.getElementById('stopStreamBtn').classList.add('hidden');
+      if (notify) showToast('Yayın durduruldu.', 'info');
+    }
+
+    // --- ARAYÜZ SEKME, SOHBET & EMOJİ ---
+    function switchMode(mode) {
+      const ytSec = document.getElementById('youtubeSection');
+      const shSec = document.getElementById('shareSection');
+      const tabYt = document.getElementById('tabYoutube');
+      const tabSh = document.getElementById('tabShare');
+
+      if (mode === 'youtube') {
+        ytSec.classList.remove('hidden');
+        shSec.classList.add('hidden');
+        tabYt.className = 'flex-1 sm:flex-initial min-h-[42px] px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-rose-600 text-white shadow transition';
+        tabSh.className = 'flex-1 sm:flex-initial min-h-[42px] px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200 transition';
+      } else {
+        ytSec.classList.add('hidden');
+        shSec.classList.remove('hidden');
+        tabSh.className = 'flex-1 sm:flex-initial min-h-[42px] px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-indigo-600 text-white shadow transition';
+        tabYt.className = 'flex-1 sm:flex-initial min-h-[42px] px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200 transition';
+      }
+    }
+
+    function toggleChat() {
+      const drawer = document.getElementById('chatDrawer');
+      drawer.classList.toggle('hidden');
+      if (!drawer.classList.contains('hidden')) {
+        unreadCount = 0;
+        const badge = document.getElementById('unreadBadge');
+        badge.classList.add('hidden');
+        badge.textContent = '0';
+      }
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendChatMessage('Sen', text, true);
+      sendData({ type: 'chat', text });
+    }
+
+    function appendChatMessage(sender, text, isSelf) {
+      const box = document.getElementById('chatMessages');
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex flex-col ${isSelf ? 'items-end' : 'items-start'}`;
+      wrapper.innerHTML = `
+        <span class="text-[10px] text-zinc-500 mb-0.5 px-1">${escapeHtml(sender)}</span>
+        <div class="max-w-[85%] px-3.5 py-2 rounded-2xl text-xs sm:text-sm ${isSelf ? 'bg-indigo-600 text-white rounded-br-sm' : 'bg-zinc-800 text-zinc-100 rounded-bl-sm'}">
+          ${escapeHtml(text)}
+        </div>
+      `;
+      box.appendChild(wrapper);
+      box.scrollTop = box.scrollHeight;
+
+      const drawer = document.getElementById('chatDrawer');
+      if (!isSelf && drawer.classList.contains('hidden') && window.innerWidth < 1024) {
+        unreadCount++;
+        const badge = document.getElementById('unreadBadge');
+        badge.textContent = unreadCount;
+        badge.classList.remove('hidden');
+      }
+    }
+
+    function addSystemLog(text) {
+      const box = document.getElementById('chatMessages');
+      const el = document.createElement('div');
+      el.className = 'text-center text-[11px] text-zinc-500 bg-zinc-950/60 py-1 px-2.5 rounded-lg mx-auto w-fit';
+      el.textContent = text;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendReaction(emoji) {
+      spawnFloatingEmoji(emoji);
+      sendData({ type: 'reaction', emoji });
+    }
+
+    function spawnFloatingEmoji(emoji) {
+      const layer = document.getElementById('emojiLayer');
+      const el = document.createElement('div');
+      el.className = 'floating-emoji';
+      el.textContent = emoji;
+      el.style.left = `${15 + Math.random() * 70}%`;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    function updateStatus(text, dotColor) {
+      document.getElementById('statusText').textContent = text;
+      document.getElementById('statusDot').className = `w-2 h-2 rounded-full ${dotColor}`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-zinc-900/95 border-zinc-700 text-zinc-100',
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3500);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
