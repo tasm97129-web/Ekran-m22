@@ -167,7 +167,7 @@
         </div>
 
         <!-- YouTube URL Giriş Çubuğu -->
-        <div id="youtube-toolbar" class="flex flex-col gap-1.5 px-3 pb-2 lg:px-0 lg:pb-2.5">
+        <div id="youtube-toolbar" class="relative flex flex-col gap-1.5 px-3 pb-2 lg:px-0 lg:pb-2.5">
           <form id="video-form" class="flex items-center gap-2">
             <input id="youtube-url-input" type="url" inputmode="url" placeholder="YouTube video veya canlı yayın linki yapıştır..."
               class="flex-1 min-h-[40px] px-3 rounded-xl bg-zinc-950/75 backdrop-blur-md border border-white/15 text-xs sm:text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-rose-500 transition" />
@@ -180,6 +180,19 @@
               Eşitle
             </button>
           </form>
+          <form id="yt-search-form" class="flex items-center gap-2">
+            <input id="yt-search-input" type="search" autocomplete="off" placeholder="YouTube'da video veya şarkı ara..."
+              class="flex-1 min-h-[38px] px-3 rounded-xl bg-zinc-950/75 backdrop-blur-md border border-white/15 text-xs sm:text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-rose-500 transition" />
+            <button type="submit"
+              class="min-h-[38px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-xs sm:text-sm font-semibold text-white transition shrink-0 touch-manipulation shadow">
+              Ara
+            </button>
+            <button type="button" id="yt-search-close-btn" title="Arama Sonuçlarını Kapat"
+              class="hidden min-h-[38px] px-2.5 rounded-xl bg-zinc-950/75 hover:bg-zinc-900/90 backdrop-blur-md border border-white/15 text-xs text-zinc-300 transition shrink-0 touch-manipulation">
+              &times;
+            </button>
+          </form>
+          <div id="yt-search-results" class="hidden absolute left-3 right-3 lg:left-0 lg:right-0 top-full mt-1 z-40 max-h-72 overflow-y-auto rounded-2xl bg-zinc-950/95 backdrop-blur-xl border border-white/15 shadow-2xl p-2 space-y-1"></div>
         </div>
 
         <!-- 16:9 Sabit Oranlı Ana Sahne Kutusu -->
@@ -1003,6 +1016,135 @@
 
     document.getElementById('clear-chat-btn').addEventListener('click', () => {
       chatMessages.innerHTML = '';
+    });
+
+    // --- Arama Çubuğu Entegrasyonu ---
+    const ytSearchForm = document.getElementById('yt-search-form');
+    const ytSearchInput = document.getElementById('yt-search-input');
+    const ytSearchResults = document.getElementById('yt-search-results');
+    const ytSearchCloseBtn = document.getElementById('yt-search-close-btn');
+
+    function openVideoInRoom(videoId) {
+      if (!videoId) return;
+      currentVideoId = videoId;
+      if (isPlayerReady) player.loadVideoById(videoId);
+      broadcast({ type: 'video', videoId });
+      ytSearchResults.classList.add('hidden');
+      ytSearchCloseBtn.classList.add('hidden');
+    }
+
+    function renderSearchItems(items, query) {
+      ytSearchResults.innerHTML = '';
+      if (!items || items.length === 0) {
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'p-3 text-xs text-zinc-300 flex items-center justify-between gap-2';
+        emptyEl.innerHTML = `<span>Sonuç bulunamadı.</span><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" class="text-rose-400 hover:underline shrink-0">YouTube'da Aç</a>`;
+        ytSearchResults.appendChild(emptyEl);
+        ytSearchResults.classList.remove('hidden');
+        ytSearchCloseBtn.classList.remove('hidden');
+        return;
+      }
+
+      items.slice(0, 8).forEach((item) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-white/10 active:bg-white/15 transition';
+
+        const thumb = document.createElement('img');
+        thumb.src = item.thumbnail || `https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`;
+        thumb.alt = item.title || '';
+        thumb.className = 'w-16 h-10 rounded-lg object-cover bg-zinc-900 shrink-0';
+
+        const meta = document.createElement('div');
+        meta.className = 'min-w-0 flex-1';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'text-xs font-medium text-white truncate';
+        titleEl.textContent = item.title || item.videoId;
+
+        const subEl = document.createElement('div');
+        subEl.className = 'text-[11px] text-zinc-400 truncate';
+        subEl.textContent = item.author || '';
+
+        meta.appendChild(titleEl);
+        meta.appendChild(subEl);
+        row.appendChild(thumb);
+        row.appendChild(meta);
+
+        row.addEventListener('click', () => openVideoInRoom(item.videoId));
+        ytSearchResults.appendChild(row);
+      });
+
+      ytSearchResults.classList.remove('hidden');
+      ytSearchCloseBtn.classList.remove('hidden');
+    }
+
+    async function searchYouTubeVideos(query) {
+      const endpoints = [
+        `https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(query)}&filter=videos`,
+        `https://vid.puffyan.us/api/v1/search?q=${encodeURIComponent(query)}&type=video`
+      ];
+
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const json = await res.json();
+
+          if (Array.isArray(json.items)) {
+            const parsed = json.items
+              .filter((x) => x.url && x.url.includes('/watch?v='))
+              .map((x) => ({
+                videoId: (x.url.split('v=')[1] || '').split('&')[0],
+                title: x.title,
+                author: x.uploaderName,
+                thumbnail: x.thumbnail
+              }))
+              .filter((x) => x.videoId && x.videoId.length === 11);
+            if (parsed.length > 0) return parsed;
+          }
+
+          if (Array.isArray(json)) {
+            const parsed = json
+              .filter((x) => x.type === 'video' && x.videoId)
+              .map((x) => ({
+                videoId: x.videoId,
+                title: x.title,
+                author: x.author,
+                thumbnail: Array.isArray(x.videoThumbnails) && x.videoThumbnails[0] ? x.videoThumbnails[0].url : ''
+              }));
+            if (parsed.length > 0) return parsed;
+          }
+        } catch (_) {
+          // Sonraki kaynağa geç
+        }
+      }
+      return [];
+    }
+
+    ytSearchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = ytSearchInput.value.trim();
+      if (!raw) return;
+
+      const directId = extractYouTubeId(raw) || (/^[a-zA-Z0-9_-]{11}$/.test(raw) ? raw : null);
+      if (directId) {
+        openVideoInRoom(directId);
+        ytSearchInput.value = '';
+        return;
+      }
+
+      ytSearchResults.innerHTML = '<div class="p-3 text-xs text-zinc-300">Aranıyor...</div>';
+      ytSearchResults.classList.remove('hidden');
+      ytSearchCloseBtn.classList.remove('hidden');
+
+      const results = await searchYouTubeVideos(raw);
+      renderSearchItems(results, raw);
+    });
+
+    ytSearchCloseBtn.addEventListener('click', () => {
+      ytSearchResults.classList.add('hidden');
+      ytSearchCloseBtn.classList.add('hidden');
     });
 
     // Başlat
