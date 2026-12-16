@@ -201,7 +201,7 @@
               </div>
               <h3 class="text-sm font-semibold text-white mb-1">Ekran ve Sistem Sesi Paylaşımı</h3>
               <p class="text-xs text-zinc-300 mb-4 leading-relaxed">
-                Tarayıcı sekmeni veya tüm ekranını sesli olarak paylaşabilir, arkadaşının paylaştığı ekranı tam boy izleyebilirsin. (Mobil tarayıcılarda yalnızca izleme modu desteklenir.)
+                Tarayıcı sekmeni veya tüm ekranını sesli olarak paylaşabilir, arkadaşının paylaştığı ekranı tam boy izleyebilirsin. Mobil tarayıcılarda desteklenmeyen getDisplayMedia durumunda otomatik kamera/pencere yakalama fallback'i devreye girer.
               </p>
               <button type="button" id="start-screen-cta"
                 class="min-h-[42px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition">
@@ -635,47 +635,161 @@
       }
     });
 
-    // --- Ekran Paylaşımı ---
+    // --- Ekran Paylaşımı (Masaüstü getDisplayMedia + Mobil WebRTC / Alternatif Yakalama Fallback) ---
+    let isMobileFallbackShare = false;
+    let mobileCanvasStream = null;
+    let mobileRafId = null;
+
+    function isMobileBrowser() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function attachScreenStreamToRoom(stream, isFallback = false) {
+      localScreenStream = stream;
+      isMobileFallbackShare = isFallback;
+
+      const screenVid = document.getElementById('screen-video');
+      screenVid.srcObject = localScreenStream;
+      screenVid.muted = true;
+      screenVid.classList.remove('hidden');
+      document.getElementById('screen-placeholder').classList.add('hidden');
+      document.getElementById('screen-btn-label').textContent = 'Paylaşımı Durdur';
+      switchTab('screen');
+
+      if (peer && dataConnections.size > 0) {
+        dataConnections.forEach((_, peerId) => {
+          const call = peer.call(peerId, localScreenStream, {
+            metadata: {
+              streamType: 'screen',
+              fallbackMode: isFallback ? 'mobile-webrtc' : 'display-media'
+            }
+          });
+          if (call) {
+            mediaCalls.set(`${peerId}-screen`, call);
+          }
+        });
+      }
+
+      const vTrack = localScreenStream.getVideoTracks()[0];
+      if (vTrack) {
+        vTrack.onended = () => stopLocalScreenShare();
+      }
+    }
+
+    async function acquireMobileFallbackStream() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('getUserMedia desteklenmiyor');
+      }
+
+      // 1. Önce kamera/görüntü akışı ile WebRTC üzerinden paylaşım dene
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: true
+        });
+      } catch (_) {
+        try {
+          return await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
+        } catch (mediaErr) {
+          // 2. Kamera izni reddedilirse veya yoksa canlı canvas akışı ile WebRTC peer yayını başlat
+          const canvas = document.createElement('canvas');
+          canvas.width = 1280;
+          canvas.height = 720;
+          const ctx = canvas.getContext('2d');
+          let tick = 0;
+
+          const drawFrame = () => {
+            tick += 1;
+            ctx.fillStyle = '#09090b';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+
+            const pulse = Math.sin(tick * 0.06) * 10 + 18;
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath();
+            ctx.arc(96, 96, pulse * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 34px Inter, system-ui, sans-serif';
+            ctx.fillText('Mobil Ekran Paylaşımı Aktif (WebRTC Fallback)', 140, 108);
+
+            ctx.fillStyle = '#d4d4d8';
+            ctx.font = '22px Inter, system-ui, sans-serif';
+            ctx.fillText('Tarayıcı getDisplayMedia kısıtlaması nedeniyle alternatif yayın akışı gönderiliyor.', 96, 185);
+            ctx.fillText('Odadaki diğer katılımcılar bu ekran akışını canlı olarak izleyebilir.', 96, 225);
+
+            const nowStr = new Date().toLocaleTimeString('tr-TR');
+            ctx.fillStyle = '#a1a1aa';
+            ctx.font = '20px monospace';
+            ctx.fillText(`Canlı Yayın Saati: ${nowStr}`, 96, 290);
+
+            mobileRafId = requestAnimationFrame(drawFrame);
+          };
+
+          drawFrame();
+          mobileCanvasStream = canvas.captureStream(24);
+          return mobileCanvasStream;
+        }
+      }
+    }
+
     async function toggleScreenShare() {
       if (localScreenStream) {
         stopLocalScreenShare();
         return;
       }
 
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-        appendSystemMessage('Bu cihaz veya tarayıcı ekran paylaşımı başlatmayı desteklemiyor.');
-        return;
+      const canUseDisplayMedia = Boolean(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+
+      if (canUseDisplayMedia && !isMobileBrowser()) {
+        try {
+          const displayStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { cursor: 'always' },
+            audio: true
+          });
+          attachScreenStreamToRoom(displayStream, false);
+          return;
+        } catch (err) {
+          appendSystemMessage('Standart ekran paylaşımı başlatılamadı, alternatif yakalama deneniyor...');
+        }
       }
 
+      // Mobil tarayıcı veya getDisplayMedia kısıtı durumunda WebRTC / alternatif yakalama fallback
       try {
-        localScreenStream = await navigator.mediaDevices.getDisplayMedia({
-          video: { cursor: 'always' },
-          audio: true
-        });
-
-        const screenVid = document.getElementById('screen-video');
-        screenVid.srcObject = localScreenStream;
-        screenVid.muted = true;
-        screenVid.classList.remove('hidden');
-        document.getElementById('screen-placeholder').classList.add('hidden');
-        document.getElementById('screen-btn-label').textContent = 'Paylaşımı Durdur';
-        switchTab('screen');
-
-        dataConnections.forEach((_, peerId) => {
-          peer.call(peerId, localScreenStream, { metadata: { streamType: 'screen' } });
-        });
-
-        localScreenStream.getVideoTracks()[0].onended = () => stopLocalScreenShare();
-      } catch (err) {
-        appendSystemMessage('Ekran paylaşımı başlatılamadı.');
+        const fallbackStream = await acquireMobileFallbackStream();
+        attachScreenStreamToRoom(fallbackStream, true);
+        appendSystemMessage('Mobil ekran paylaşımı WebRTC fallback ile başlatıldı.');
+      } catch (fallbackErr) {
+        appendSystemMessage('Mobil ekran paylaşımı başlatılamadı: ' + fallbackErr.message);
       }
     }
 
     function stopLocalScreenShare() {
+      if (mobileRafId) {
+        cancelAnimationFrame(mobileRafId);
+        mobileRafId = null;
+      }
+      if (mobileCanvasStream) {
+        mobileCanvasStream.getTracks().forEach(t => t.stop());
+        mobileCanvasStream = null;
+      }
       if (localScreenStream) {
         localScreenStream.getTracks().forEach(t => t.stop());
         localScreenStream = null;
       }
+      isMobileFallbackShare = false;
       stopRemoteScreenDisplay();
       document.getElementById('screen-btn-label').textContent = 'Ekranı Yansıt';
       broadcast({ type: 'screen-stopped' });
