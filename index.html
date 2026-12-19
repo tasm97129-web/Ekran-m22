@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="tr" class="dark">
 <head>
@@ -114,6 +115,14 @@
         <span id="yt-session-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
         <span id="yt-session-text" class="text-zinc-200 truncate max-w-[175px] sm:max-w-none">YouTube Oturumu: Kontrol Ediliyor</span>
       </button>
+
+      <!-- API Anahtarları Butonu (localStorage) -->
+      <button type="button" id="api-keys-btn" title="YouTube Data API v3 ve Hyperbeam Anahtarları"
+        class="min-h-[38px] px-2.5 sm:px-3 rounded-xl bg-zinc-900/75 hover:bg-zinc-800/85 border border-white/15 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition touch-manipulation backdrop-blur-md">
+        <span id="api-keys-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <svg class="w-3.5 h-3.5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span class="hidden sm:inline">API Ayarları</span>
+      </button>
     </div>
   </header>
 
@@ -141,6 +150,10 @@
             <button type="button" data-tab="av" class="tab-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation text-zinc-300 hover:text-white">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
               <span>Kamera &amp; Ses</span>
+            </button>
+            <button type="button" data-tab="hyperbeam" class="tab-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation text-zinc-300 hover:text-white">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20M8 16v4M16 16v4"/></svg>
+              <span>Hyperbeam</span>
             </button>
           </div>
 
@@ -180,6 +193,23 @@
               Eşitle
             </button>
           </form>
+
+          <!-- Site İçi YouTube Arama (YouTube Data API v3) -->
+          <div class="relative">
+            <form id="yt-search-form" class="flex items-center gap-2">
+              <input id="yt-search-input" type="search" placeholder="YouTube'da ara (API anahtarı gerekir)..."
+                class="flex-1 min-h-[36px] px-3 rounded-xl bg-zinc-950/75 backdrop-blur-md border border-white/15 text-xs text-white placeholder-zinc-400 focus:outline-none focus:border-rose-500 transition" />
+              <button type="submit" id="yt-search-btn"
+                class="min-h-[36px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-xs font-semibold text-white transition shrink-0 touch-manipulation shadow">
+                Ara
+              </button>
+              <button type="button" id="yt-search-clear-btn" class="hidden min-h-[36px] px-2.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/15 text-xs text-zinc-300 transition shrink-0 touch-manipulation" title="Sonuçları kapat">
+                Kapat
+              </button>
+            </form>
+            <div id="yt-search-status" class="hidden mt-1 text-[11px] text-zinc-300 px-1"></div>
+            <div id="yt-search-results" class="hidden absolute left-0 right-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl bg-zinc-950/95 backdrop-blur-md border border-white/15 shadow-2xl p-1.5 space-y-1"></div>
+          </div>
         </div>
 
         <!-- 16:9 Sabit Oranlı Ana Sahne Kutusu -->
@@ -230,6 +260,52 @@
                 <p id="remote-av-status" class="text-xs text-zinc-400">Arkadaşının görüntüsü bekleniyor</p>
               </div>
               <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/70 text-[11px] text-white">Arkadaşın</span>
+            </div>
+          </div>
+
+          <!-- 4. SEKME: Hyperbeam Sanal Masaüstü -->
+          <div id="view-hyperbeam" class="hidden absolute inset-0 w-full h-full bg-zinc-950/95 flex flex-col">
+            <div id="hb-active-bar" class="hidden flex items-center justify-between gap-2 px-3 py-1.5 bg-zinc-900/90 border-b border-white/10 text-xs">
+              <span class="text-zinc-200 truncate font-medium">Hyperbeam Sanal Masaüstü Aktif</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="hb-share-room-btn" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/15 text-zinc-200 transition">
+                  Odaya Gönder
+                </button>
+                <button type="button" id="hb-close-btn" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 transition">
+                  Kapat
+                </button>
+              </div>
+            </div>
+            <iframe id="hyperbeam-iframe" class="hidden w-full flex-1 border-0 bg-black"
+              allow="autoplay; clipboard-read; clipboard-write; microphone; camera; fullscreen"
+              allowfullscreen></iframe>
+            <div id="hb-placeholder" class="flex-1 flex flex-col items-center justify-center p-5 text-center overflow-y-auto">
+              <div class="w-12 h-12 rounded-2xl bg-zinc-900 border border-white/10 flex items-center justify-center mx-auto mb-3 text-rose-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20M8 16v4M16 16v4"/></svg>
+              </div>
+              <h3 class="text-sm font-semibold text-white mb-1">Hyperbeam Sanal Masaüstü</h3>
+              <p class="text-xs text-zinc-400 max-w-md mb-4 leading-relaxed">
+                Kayıtlı Hyperbeam API anahtarınla yeni bir oturum başlatabilir veya hazır bir <code class="text-zinc-300">embed_url</code> yapıştırıp arkadaşlarınla aynı tarayıcıyı paylaşabilirsin.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+                <button type="button" id="hb-start-btn"
+                  class="min-h-[38px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-xs font-semibold text-white transition shadow touch-manipulation">
+                  Masaüstünü Başlat
+                </button>
+                <button type="button" id="hb-open-keys-btn"
+                  class="min-h-[38px] px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs font-medium text-zinc-200 transition touch-manipulation">
+                  API Anahtarını Gir
+                </button>
+              </div>
+              <form id="hb-embed-form" class="w-full max-w-md flex items-center gap-2">
+                <input id="hb-embed-input" type="url" placeholder="Hazır Hyperbeam embed_url yapıştır..."
+                  class="flex-1 min-h-[36px] px-3 rounded-xl bg-zinc-900/90 border border-white/15 text-xs text-white placeholder-zinc-400 focus:outline-none focus:border-rose-500 transition" />
+                <button type="submit"
+                  class="min-h-[36px] px-3.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold transition shrink-0 touch-manipulation">
+                  Aç
+                </button>
+              </form>
+              <p id="hb-status-msg" class="mt-2.5 text-[11px] text-amber-300 max-w-md leading-relaxed"></p>
             </div>
           </div>
 
@@ -316,6 +392,71 @@
     </div>
   </div>
 
+  <!-- API Anahtarları Modalı (Sadece Bu Tarayıcıda localStorage İçinde Saklanır) -->
+  <div id="api-keys-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-zinc-900/95 border border-white/15 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">API Anahtarları (localStorage)</h3>
+        <button type="button" id="close-api-keys-modal" class="text-zinc-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <p class="text-[11px] text-zinc-300 leading-relaxed">
+        Anahtarlar yalnızca bu tarayıcının <code class="text-zinc-200">localStorage</code> alanında saklanır; GitHub deposuna eklenmez ve odadaki diğer kişilere gönderilmez.
+      </p>
+
+      <!-- YouTube Data API v3 -->
+      <div class="p-3 rounded-xl bg-zinc-950/75 border border-white/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="yt-api-key-input" class="text-xs font-semibold text-white">YouTube Data API v3 Anahtarı</label>
+          <span id="yt-api-key-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Eksik</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="yt-api-key-input" type="password" autocomplete="off" placeholder="AIza..."
+            class="flex-1 min-h-[36px] px-3 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500 transition" />
+          <button type="button" data-toggle-vis="yt-api-key-input" class="min-h-[36px] px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-[11px] text-zinc-300 transition">Göster</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="save-yt-api-key" class="flex-1 min-h-[34px] rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-xs font-medium text-emerald-200 transition">Kaydet</button>
+          <button type="button" id="delete-yt-api-key" class="min-h-[34px] px-3 rounded-lg bg-zinc-800 hover:bg-rose-600/30 border border-white/10 text-xs text-zinc-300 hover:text-rose-200 transition">Sil</button>
+        </div>
+      </div>
+
+      <!-- Hyperbeam API Key -->
+      <div class="p-3 rounded-xl bg-zinc-950/75 border border-white/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="hb-api-key-input" class="text-xs font-semibold text-white">Hyperbeam API Anahtarı</label>
+          <span id="hb-api-key-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Eksik</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="hb-api-key-input" type="password" autocomplete="off" placeholder="sk_live_... veya sk_test_..."
+            class="flex-1 min-h-[36px] px-3 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500 transition" />
+          <button type="button" data-toggle-vis="hb-api-key-input" class="min-h-[36px] px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-[11px] text-zinc-300 transition">Göster</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="save-hb-api-key" class="flex-1 min-h-[34px] rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-xs font-medium text-emerald-200 transition">Kaydet</button>
+          <button type="button" id="delete-hb-api-key" class="min-h-[34px] px-3 rounded-lg bg-zinc-800 hover:bg-rose-600/30 border border-white/10 text-xs text-zinc-300 hover:text-rose-200 transition">Sil</button>
+        </div>
+      </div>
+
+      <!-- Hyperbeam embed_url (isteğe bağlı) -->
+      <div class="p-3 rounded-xl bg-zinc-950/75 border border-white/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="hb-modal-embed-input" class="text-xs font-semibold text-white">Hyperbeam embed_url (İsteğe Bağlı)</label>
+        </div>
+        <input id="hb-modal-embed-input" type="url" autocomplete="off" placeholder="https://hyperbeam.com/..."
+          class="w-full min-h-[36px] px-3 rounded-lg bg-zinc-900 border border-white/15 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500 transition" />
+        <p class="text-[10px] text-zinc-400 leading-relaxed">
+          Tarayıcı CORS kısıtı nedeniyle doğrudan API isteği engellenirse hazır oturum bağlantısını buraya yapıştırıp açabilirsin.
+        </p>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="save-hb-embed-url" class="flex-1 min-h-[34px] rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/15 text-xs font-medium text-zinc-200 transition">Kaydet</button>
+          <button type="button" id="delete-hb-embed-url" class="min-h-[34px] px-3 rounded-lg bg-zinc-800 hover:bg-rose-600/30 border border-white/10 text-xs text-zinc-300 hover:text-rose-200 transition">Sil</button>
+        </div>
+      </div>
+
+      <p id="api-keys-feedback" class="hidden text-[11px] text-emerald-300 text-center"></p>
+    </div>
+  </div>
+
   <script>
     // --- Durum Değişkenleri ---
     let peer = null;
@@ -374,6 +515,8 @@
       document.getElementById('view-youtube').classList.toggle('hidden', tabName !== 'youtube');
       document.getElementById('view-screen').classList.toggle('hidden', tabName !== 'screen');
       document.getElementById('view-av').classList.toggle('hidden', tabName !== 'av');
+      const hbViewEl = document.getElementById('view-hyperbeam');
+      if (hbViewEl) hbViewEl.classList.toggle('hidden', tabName !== 'hyperbeam');
       document.getElementById('youtube-toolbar').classList.toggle('hidden', tabName !== 'youtube');
 
       updatePipVisibility();
@@ -507,6 +650,11 @@
       } else if (data.type === 'screen-stopped') {
         stopRemoteScreenDisplay();
         appendSystemMessage(`${label} ekran paylaşımını durdurdu.`);
+      } else if (data.type === 'hyperbeam' && data.embedUrl) {
+        if (typeof window.__openHyperbeamEmbed === 'function') {
+          window.__openHyperbeamEmbed(data.embedUrl, false);
+        }
+        appendSystemMessage(`${label} bir Hyperbeam sanal masaüstü paylaştı.`);
       }
     }
 
@@ -1005,9 +1153,368 @@
       chatMessages.innerHTML = '';
     });
 
+    // --- API Anahtarları, YouTube Data API v3 Arama ve Hyperbeam Eklentisi ---
+    (function () {
+      const STORAGE_KEYS = {
+        ytKey: 'ekranim_yt_api_key',
+        hbKey: 'ekranim_hb_api_key',
+        hbEmbed: 'ekranim_hb_embed_url'
+      };
+
+      const apiModal = document.getElementById('api-keys-modal');
+      const apiBtn = document.getElementById('api-keys-btn');
+      const apiDot = document.getElementById('api-keys-dot');
+      const closeApiModal = document.getElementById('close-api-keys-modal');
+      const ytKeyInput = document.getElementById('yt-api-key-input');
+      const hbKeyInput = document.getElementById('hb-api-key-input');
+      const hbModalEmbedInput = document.getElementById('hb-modal-embed-input');
+      const ytKeyBadge = document.getElementById('yt-api-key-badge');
+      const hbKeyBadge = document.getElementById('hb-api-key-badge');
+      const apiFeedback = document.getElementById('api-keys-feedback');
+
+      const ytSearchForm = document.getElementById('yt-search-form');
+      const ytSearchInput = document.getElementById('yt-search-input');
+      const ytSearchBtn = document.getElementById('yt-search-btn');
+      const ytSearchClearBtn = document.getElementById('yt-search-clear-btn');
+      const ytSearchStatus = document.getElementById('yt-search-status');
+      const ytSearchResults = document.getElementById('yt-search-results');
+
+      const hbStartBtn = document.getElementById('hb-start-btn');
+      const hbOpenKeysBtn = document.getElementById('hb-open-keys-btn');
+      const hbEmbedForm = document.getElementById('hb-embed-form');
+      const hbEmbedInput = document.getElementById('hb-embed-input');
+      const hbStatusMsg = document.getElementById('hb-status-msg');
+      const hbPlaceholder = document.getElementById('hb-placeholder');
+      const hbIframe = document.getElementById('hyperbeam-iframe');
+      const hbActiveBar = document.getElementById('hb-active-bar');
+      const hbShareRoomBtn = document.getElementById('hb-share-room-btn');
+      const hbCloseBtn = document.getElementById('hb-close-btn');
+
+      let activeHbEmbedUrl = '';
+
+      function showApiFeedback(msg, isError) {
+        apiFeedback.textContent = msg;
+        apiFeedback.classList.remove('hidden', 'text-emerald-300', 'text-rose-300', 'text-amber-300');
+        apiFeedback.classList.add(isError ? 'text-rose-300' : 'text-emerald-300');
+        clearTimeout(showApiFeedback._t);
+        showApiFeedback._t = setTimeout(() => apiFeedback.classList.add('hidden'), 3000);
+      }
+
+      function refreshApiUi() {
+        const ytKey = localStorage.getItem(STORAGE_KEYS.ytKey) || '';
+        const hbKey = localStorage.getItem(STORAGE_KEYS.hbKey) || '';
+        const hbEmbed = localStorage.getItem(STORAGE_KEYS.hbEmbed) || '';
+
+        ytKeyInput.value = ytKey;
+        hbKeyInput.value = hbKey;
+        hbModalEmbedInput.value = hbEmbed;
+        if (hbEmbed && !hbEmbedInput.value) hbEmbedInput.value = hbEmbed;
+
+        ytKeyBadge.textContent = ytKey ? 'Kayıtlı' : 'Eksik';
+        ytKeyBadge.className = 'text-[10px] px-2 py-0.5 rounded-full ' + (ytKey ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300');
+
+        hbKeyBadge.textContent = hbKey ? 'Kayıtlı' : 'Eksik';
+        hbKeyBadge.className = 'text-[10px] px-2 py-0.5 rounded-full ' + (hbKey ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300');
+
+        if (ytKey || hbKey || hbEmbed) {
+          apiDot.classList.remove('bg-amber-400');
+          apiDot.classList.add('bg-emerald-400');
+        } else {
+          apiDot.classList.remove('bg-emerald-400');
+          apiDot.classList.add('bg-amber-400');
+        }
+      }
+
+      function openApiModal(notice) {
+        refreshApiUi();
+        apiModal.classList.remove('hidden');
+        if (notice) showApiFeedback(notice, false);
+      }
+
+      apiBtn.addEventListener('click', () => openApiModal());
+      hbOpenKeysBtn.addEventListener('click', () => openApiModal());
+      closeApiModal.addEventListener('click', () => apiModal.classList.add('hidden'));
+      apiModal.addEventListener('click', (e) => {
+        if (e.target === apiModal) apiModal.classList.add('hidden');
+      });
+
+      document.querySelectorAll('[data-toggle-vis]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.getAttribute('data-toggle-vis'));
+          if (!target) return;
+          const isPass = target.type === 'password';
+          target.type = isPass ? 'text' : 'password';
+          btn.textContent = isPass ? 'Gizle' : 'Göster';
+        });
+      });
+
+      document.getElementById('save-yt-api-key').addEventListener('click', () => {
+        const val = ytKeyInput.value.trim();
+        if (!val) {
+          showApiFeedback('Geçerli bir YouTube API anahtarı gir.', true);
+          return;
+        }
+        localStorage.setItem(STORAGE_KEYS.ytKey, val);
+        refreshApiUi();
+        showApiFeedback('YouTube API anahtarı kaydedildi.', false);
+      });
+
+      document.getElementById('delete-yt-api-key').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.ytKey);
+        refreshApiUi();
+        showApiFeedback('YouTube API anahtarı silindi.', false);
+      });
+
+      document.getElementById('save-hb-api-key').addEventListener('click', () => {
+        const val = hbKeyInput.value.trim();
+        if (!val) {
+          showApiFeedback('Geçerli bir Hyperbeam API anahtarı gir.', true);
+          return;
+        }
+        localStorage.setItem(STORAGE_KEYS.hbKey, val);
+        refreshApiUi();
+        showApiFeedback('Hyperbeam API anahtarı kaydedildi.', false);
+      });
+
+      document.getElementById('delete-hb-api-key').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.hbKey);
+        refreshApiUi();
+        showApiFeedback('Hyperbeam API anahtarı silindi.', false);
+      });
+
+      document.getElementById('save-hb-embed-url').addEventListener('click', () => {
+        const val = hbModalEmbedInput.value.trim();
+        if (!val || !/^https?:\/\//i.test(val)) {
+          showApiFeedback('Geçerli bir https:// embed_url gir.', true);
+          return;
+        }
+        localStorage.setItem(STORAGE_KEYS.hbEmbed, val);
+        hbEmbedInput.value = val;
+        refreshApiUi();
+        showApiFeedback('Hyperbeam embed_url kaydedildi.', false);
+      });
+
+      document.getElementById('delete-hb-embed-url').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.hbEmbed);
+        hbEmbedInput.value = '';
+        refreshApiUi();
+        showApiFeedback('Hyperbeam embed_url silindi.', false);
+      });
+
+      // --- YouTube Data API v3 Arama ---
+      function setSearchStatus(msg, isError) {
+        if (!msg) {
+          ytSearchStatus.classList.add('hidden');
+          ytSearchStatus.textContent = '';
+          return;
+        }
+        ytSearchStatus.textContent = msg;
+        ytSearchStatus.classList.remove('hidden', 'text-zinc-300', 'text-rose-300', 'text-amber-300');
+        ytSearchStatus.classList.add(isError ? 'text-rose-300' : 'text-zinc-300');
+      }
+
+      function closeSearchResults() {
+        ytSearchResults.classList.add('hidden');
+        ytSearchResults.innerHTML = '';
+        ytSearchClearBtn.classList.add('hidden');
+        setSearchStatus('', false);
+        requestAnimationFrame(syncChatHeightToVideo);
+      }
+
+      ytSearchClearBtn.addEventListener('click', closeSearchResults);
+
+      ytSearchForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const query = ytSearchInput.value.trim();
+        if (!query) return;
+
+        const apiKey = (localStorage.getItem(STORAGE_KEYS.ytKey) || '').trim();
+        if (!apiKey) {
+          openApiModal('YouTube araması için önce API anahtarını kaydet.');
+          return;
+        }
+
+        ytSearchBtn.disabled = true;
+        ytSearchBtn.textContent = '...';
+        setSearchStatus('YouTube\'da aranıyor...', false);
+        ytSearchResults.classList.add('hidden');
+        ytSearchResults.innerHTML = '';
+
+        try {
+          const endpoint =
+            'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8' +
+            '&q=' + encodeURIComponent(query) +
+            '&key=' + encodeURIComponent(apiKey);
+          const res = await fetch(endpoint);
+          const data = await res.json();
+
+          if (!res.ok) {
+            const errMsg = (data && data.error && data.error.message) ? data.error.message : 'Arama başarısız.';
+            setSearchStatus('API hatası: ' + errMsg, true);
+            ytSearchClearBtn.classList.remove('hidden');
+            return;
+          }
+
+          const items = Array.isArray(data.items) ? data.items : [];
+          if (!items.length) {
+            setSearchStatus('Sonuç bulunamadı.', false);
+            ytSearchClearBtn.classList.remove('hidden');
+            return;
+          }
+
+          ytSearchResults.innerHTML = '';
+          items.forEach((item) => {
+            const videoId = item && item.id && item.id.videoId;
+            const snippet = item && item.snippet;
+            if (!videoId || !snippet) return;
+
+            const thumb = (snippet.thumbnails && (snippet.thumbnails.medium || snippet.thumbnails.default) || {}).url || '';
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'w-full flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-white/10 text-left transition touch-manipulation';
+
+            const img = document.createElement('img');
+            img.src = thumb;
+            img.alt = '';
+            img.className = 'w-20 h-11 rounded-md object-cover bg-zinc-800 shrink-0';
+
+            const meta = document.createElement('div');
+            meta.className = 'min-w-0 flex-1';
+
+            const title = document.createElement('div');
+            title.className = 'text-xs font-semibold text-white truncate';
+            title.textContent = snippet.title || 'Başlıksız Video';
+
+            const channel = document.createElement('div');
+            channel.className = 'text-[11px] text-zinc-400 truncate';
+            channel.textContent = snippet.channelTitle || '';
+
+            meta.appendChild(title);
+            meta.appendChild(channel);
+            row.appendChild(img);
+            row.appendChild(meta);
+
+            row.addEventListener('click', () => {
+              currentVideoId = videoId;
+              if (isPlayerReady) player.loadVideoById(videoId);
+              broadcast({ type: 'video', videoId });
+              ytSearchInput.value = '';
+              ytSearchInput.blur();
+              closeSearchResults();
+            });
+
+            ytSearchResults.appendChild(row);
+          });
+
+          setSearchStatus(`${items.length} sonuç bulundu. İzlemek için tıkla.`, false);
+          ytSearchResults.classList.remove('hidden');
+          ytSearchClearBtn.classList.remove('hidden');
+          requestAnimationFrame(syncChatHeightToVideo);
+        } catch (err) {
+          setSearchStatus('Bağlantı hatası: YouTube API\'ye ulaşılamadı.', true);
+          ytSearchClearBtn.classList.remove('hidden');
+        } finally {
+          ytSearchBtn.disabled = false;
+          ytSearchBtn.textContent = 'Ara';
+        }
+      });
+
+      // --- Hyperbeam Sanal Masaüstü ---
+      function setHbStatus(msg) {
+        hbStatusMsg.textContent = msg || '';
+      }
+
+      function openHyperbeamEmbed(embedUrl, shouldBroadcast) {
+        const cleanUrl = (embedUrl || '').trim();
+        if (!/^https?:\/\//i.test(cleanUrl)) {
+          setHbStatus('Geçerli bir https:// Hyperbeam embed_url gir.');
+          return;
+        }
+        activeHbEmbedUrl = cleanUrl;
+        hbIframe.src = cleanUrl;
+        hbIframe.classList.remove('hidden');
+        hbActiveBar.classList.remove('hidden');
+        hbPlaceholder.classList.add('hidden');
+        localStorage.setItem(STORAGE_KEYS.hbEmbed, cleanUrl);
+        hbEmbedInput.value = cleanUrl;
+        switchTab('hyperbeam');
+        setHbStatus('');
+        if (shouldBroadcast) {
+          broadcast({ type: 'hyperbeam', embedUrl: cleanUrl });
+          appendSystemMessage('Hyperbeam sanal masaüstü odayla paylaşıldı.');
+        }
+      }
+      window.__openHyperbeamEmbed = openHyperbeamEmbed;
+
+      function closeHyperbeamEmbed() {
+        activeHbEmbedUrl = '';
+        hbIframe.src = 'about:blank';
+        hbIframe.classList.add('hidden');
+        hbActiveBar.classList.add('hidden');
+        hbPlaceholder.classList.remove('hidden');
+      }
+
+      hbCloseBtn.addEventListener('click', closeHyperbeamEmbed);
+
+      hbShareRoomBtn.addEventListener('click', () => {
+        if (!activeHbEmbedUrl) return;
+        broadcast({ type: 'hyperbeam', embedUrl: activeHbEmbedUrl });
+        appendSystemMessage('Hyperbeam oturum bağlantısı odaya tekrar gönderildi.');
+      });
+
+      hbEmbedForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        openHyperbeamEmbed(hbEmbedInput.value, true);
+      });
+
+      hbStartBtn.addEventListener('click', async () => {
+        const apiKey = (localStorage.getItem(STORAGE_KEYS.hbKey) || '').trim();
+        if (!apiKey) {
+          openApiModal('Yeni oturum başlatmak için Hyperbeam API anahtarını kaydet.');
+          return;
+        }
+
+        hbStartBtn.disabled = true;
+        hbStartBtn.textContent = 'Başlatılıyor...';
+        setHbStatus('Hyperbeam sanal masaüstü oluşturuluyor...');
+
+        try {
+          const res = await fetch('https://engine.hyperbeam.com/v0/vm', {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + apiKey,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({})
+          });
+
+          if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            setHbStatus(`Hyperbeam API hatası (${res.status}). Hazır embed_url varsa aşağıdan yapıştırabilirsin.` + (errText ? ' ' + errText.slice(0, 120) : ''));
+            return;
+          }
+
+          const data = await res.json();
+          if (data && data.embed_url) {
+            openHyperbeamEmbed(data.embed_url, true);
+          } else {
+            setHbStatus('Yanıtta embed_url bulunamadı. Hazır embed_url bağlantısını aşağıdan yapıştırabilirsin.');
+          }
+        } catch (err) {
+          setHbStatus('Tarayıcı CORS politikası doğrudan Hyperbeam API çağrısını engellemiş olabilir. Hazır bir embed_url bağlantısını yukarıdaki kutuya yapıştırıp Aç butonuna basabilirsin.');
+        } finally {
+          hbStartBtn.disabled = false;
+          hbStartBtn.textContent = 'Masaüstünü Başlat';
+        }
+      });
+
+      refreshApiUi();
+    })();
+
     // Başlat
     initPeer();
     setTimeout(syncChatHeightToVideo, 100);
   </script>
 </body>
 </html>
+```
