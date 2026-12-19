@@ -1467,22 +1467,17 @@
         openHyperbeamEmbed(hbEmbedInput.value, true);
       });
 
-      hbStartBtn.addEventListener('click', async () => {
-        const apiKey = (localStorage.getItem(STORAGE_KEYS.hbKey) || '').trim();
-        if (!apiKey) {
-          openApiModal('Yeni oturum başlatmak için Hyperbeam API anahtarını kaydet.');
-          return;
-        }
+      const HYPERBEAM_WORKER_URL = 'https://ekranmhyperbeam.tasm97129.workers.dev';
 
+      hbStartBtn.addEventListener('click', async () => {
         hbStartBtn.disabled = true;
         hbStartBtn.textContent = 'Başlatılıyor...';
         setHbStatus('Hyperbeam sanal masaüstü oluşturuluyor...');
 
         try {
-          const res = await fetch('https://engine.hyperbeam.com/v0/vm', {
+          const res = await fetch(HYPERBEAM_WORKER_URL, {
             method: 'POST',
             headers: {
-              'Authorization': 'Bearer ' + apiKey,
               'Content-Type': 'application/json'
             },
             body: JSON.stringify({})
@@ -1490,7 +1485,7 @@
 
           if (!res.ok) {
             const errText = await res.text().catch(() => '');
-            setHbStatus(`Hyperbeam API hatası (${res.status}). Hazır embed_url varsa aşağıdan yapıştırabilirsin.` + (errText ? ' ' + errText.slice(0, 120) : ''));
+            setHbStatus(`Hyperbeam Worker hatası (${res.status}).` + (errText ? ' ' + errText.slice(0, 160) : ''));
             return;
           }
 
@@ -1498,10 +1493,10 @@
           if (data && data.embed_url) {
             openHyperbeamEmbed(data.embed_url, true);
           } else {
-            setHbStatus('Yanıtta embed_url bulunamadı. Hazır embed_url bağlantısını aşağıdan yapıştırabilirsin.');
+            setHbStatus('Yanıtta embed_url bulunamadı. Worker içinde HYPERBEAM_API_KEY Secret değerini kontrol et.');
           }
         } catch (err) {
-          setHbStatus('Tarayıcı CORS politikası doğrudan Hyperbeam API çağrısını engellemiş olabilir. Hazır bir embed_url bağlantısını yukarıdaki kutuya yapıştırıp Aç butonuna basabilirsin.');
+          setHbStatus('Worker bağlantısı kurulamadı. İnternetini ve Worker adresini kontrol et.');
         } finally {
           hbStartBtn.disabled = false;
           hbStartBtn.textContent = 'Masaüstünü Başlat';
