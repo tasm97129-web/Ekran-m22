@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="tr" class="dark">
 <head>
@@ -70,6 +69,69 @@
 
     .safe-top { padding-top: max(0.5rem, env(safe-area-inset-top)); }
     .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+    /* Tam Ekran + PiP Kamera + Pop-up Sohbet */
+    #stage-grid.is-theater-fs {
+      position: fixed;
+      inset: 0;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      z-index: 60;
+      background: #000;
+    }
+    #stage-grid.is-theater-fs #stage-controls-bar,
+    #stage-grid.is-theater-fs #youtube-toolbar {
+      display: none !important;
+    }
+    #stage-grid.is-theater-fs > section {
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      background: #000 !important;
+    }
+    #stage-grid.is-theater-fs #stage-box {
+      width: 100% !important;
+      height: 100% !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    #stage-grid.is-theater-fs #fs-overlay-bar {
+      display: flex !important;
+    }
+    #stage-grid.is-theater-fs #pip-av-overlay {
+      bottom: 62px !important;
+      right: 16px !important;
+      z-index: 70 !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #pip-av-overlay {
+      right: auto !important;
+      left: 16px !important;
+    }
+    #stage-grid.is-theater-fs #chat-panel {
+      display: none !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-panel {
+      display: flex !important;
+      position: fixed !important;
+      top: 56px !important;
+      right: 14px !important;
+      bottom: 62px !important;
+      width: min(340px, 86vw) !important;
+      height: auto !important;
+      margin: 0 !important;
+      z-index: 75 !important;
+      border-radius: 16px !important;
+      border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      background: rgba(9, 9, 11, 0.78) !important;
+      backdrop-filter: blur(18px) !important;
+    }
   </style>
 </head>
 <body class="flex flex-col h-[100dvh] select-none sm:select-auto">
@@ -136,7 +198,7 @@
       <section class="flex flex-col shrink-0 lg:shrink lg:flex-1 min-w-0 bg-zinc-950/40 lg:bg-transparent">
 
         <!-- Mod Sekmeleri ve Medya Kontrolleri Çubuğu -->
-        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-2.5 border-b border-white/10 lg:border-0">
+        <div id="stage-controls-bar" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-2.5 border-b border-white/10 lg:border-0">
           <!-- Sekmeler: YouTube / Ekran Paylaş / Kamera & Ses -->
           <div class="flex items-center bg-zinc-950/70 backdrop-blur-md p-1 rounded-xl border border-white/15">
             <button type="button" data-tab="youtube" class="tab-btn active-tab min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition touch-manipulation bg-rose-600 text-white shadow">
@@ -175,6 +237,12 @@
               class="min-h-[38px] px-2.5 rounded-xl bg-zinc-950/70 hover:bg-zinc-900/85 backdrop-blur-md border border-white/15 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition touch-manipulation">
               <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
               <span id="screen-btn-label" class="hidden sm:inline">Ekranı Yansıt</span>
+            </button>
+
+            <button type="button" id="theater-fs-btn" title="Kamera ve Sohbetle Tam Ekran"
+              class="min-h-[38px] px-2.5 rounded-xl bg-zinc-950/70 hover:bg-zinc-900/85 backdrop-blur-md border border-white/15 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition touch-manipulation">
+              <svg class="w-4 h-4 text-zinc-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+              <span class="hidden sm:inline">Tam Ekran</span>
             </button>
           </div>
         </div>
@@ -307,6 +375,21 @@
               </form>
               <p id="hb-status-msg" class="mt-2.5 text-[11px] text-amber-300 max-w-md leading-relaxed"></p>
             </div>
+          </div>
+
+          <!-- Tam Ekran Üst Kontrol Çubuğu (Sohbet Pop-up + Çıkış) -->
+          <div id="fs-overlay-bar" class="hidden absolute top-3 right-3 z-40 items-center gap-2">
+            <button type="button" id="fs-chat-toggle-btn"
+              class="min-h-[36px] px-3 rounded-xl bg-zinc-950/80 hover:bg-zinc-900/95 backdrop-blur-md border border-white/20 text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg transition touch-manipulation">
+              <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>Sohbet</span>
+              <span id="fs-chat-unread-dot" class="hidden w-2 h-2 rounded-full bg-rose-500"></span>
+            </button>
+            <button type="button" id="fs-exit-btn"
+              class="min-h-[36px] px-3 rounded-xl bg-zinc-950/80 hover:bg-zinc-900/95 backdrop-blur-md border border-white/20 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 shadow-lg transition touch-manipulation">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+              <span>Çık</span>
+            </button>
           </div>
 
           <!-- Küçük Resim İçi Resim (PiP) Kamera Balonu -->
@@ -1504,6 +1587,85 @@
       });
 
       refreshApiUi();
+    })();
+
+    // --- Kamera ve Pop-up Sohbetli Tam Ekran Modu ---
+    (function () {
+      const stageGridEl = document.getElementById('stage-grid');
+      const fsBtn = document.getElementById('theater-fs-btn');
+      const fsExitBtn = document.getElementById('fs-exit-btn');
+      const fsChatBtn = document.getElementById('fs-chat-toggle-btn');
+      const fsUnreadDot = document.getElementById('fs-chat-unread-dot');
+      const chatList = document.getElementById('chat-messages');
+
+      if (!stageGridEl || !fsBtn || !fsExitBtn || !fsChatBtn) return;
+
+      function isTheaterFs() {
+        return stageGridEl.classList.contains('is-theater-fs');
+      }
+
+      async function enterTheaterFs() {
+        stageGridEl.classList.add('is-theater-fs');
+        // Native fullscreen if supported (keeps PiP + chat inside stage-grid)
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const req = stageGridEl.requestFullscreen || stageGridEl.webkitRequestFullscreen;
+          if (req) {
+            try { await req.call(stageGridEl); } catch (_) { /* CSS fullscreen fallback stays active */ }
+          }
+        }
+        requestAnimationFrame(syncChatHeightToVideo);
+      }
+
+      async function exitTheaterFs() {
+        stageGridEl.classList.remove('is-theater-fs', 'fs-chat-open');
+        if (document.fullscreenElement === stageGridEl && document.exitFullscreen) {
+          try { await document.exitFullscreen(); } catch (_) {}
+        } else if (document.webkitFullscreenElement === stageGridEl && document.webkitExitFullscreen) {
+          try { document.webkitExitFullscreen(); } catch (_) {}
+        }
+        requestAnimationFrame(syncChatHeightToVideo);
+      }
+
+      fsBtn.addEventListener('click', () => {
+        if (isTheaterFs()) exitTheaterFs();
+        else enterTheaterFs();
+      });
+
+      fsExitBtn.addEventListener('click', exitTheaterFs);
+
+      fsChatBtn.addEventListener('click', () => {
+        const opened = stageGridEl.classList.toggle('fs-chat-open');
+        if (opened && fsUnreadDot) {
+          fsUnreadDot.classList.add('hidden');
+          if (chatList) chatList.scrollTop = chatList.scrollHeight;
+        }
+      });
+
+      // Exit cleanly when user leaves browser fullscreen (e.g. Esc / Android back)
+      function onNativeFsChange() {
+        const inNative = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!inNative && isTheaterFs()) {
+          // Only drop class if user actually had native fullscreen on stage-grid
+          stageGridEl.classList.remove('is-theater-fs', 'fs-chat-open');
+          requestAnimationFrame(syncChatHeightToVideo);
+        }
+      }
+      document.addEventListener('fullscreenchange', onNativeFsChange);
+      document.addEventListener('webkitfullscreenchange', onNativeFsChange);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isTheaterFs()) exitTheaterFs();
+      });
+
+      // Show unread dot on Sohbet button when a message arrives while popup chat is closed
+      if (chatList && fsUnreadDot && window.MutationObserver) {
+        const obs = new MutationObserver(() => {
+          if (isTheaterFs() && !stageGridEl.classList.contains('fs-chat-open')) {
+            fsUnreadDot.classList.remove('hidden');
+          }
+        });
+        obs.observe(chatList, { childList: true });
+      }
     })();
 
     // Başlat
