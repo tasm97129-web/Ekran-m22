@@ -805,11 +805,12 @@
         }
         appendSystemMessage(`${label} bir Hyperbeam sanal masaüstü paylaştı.`);
       } else if (data.type === 'cam-state') {
+        remoteCamEnabled = !!data.enabled;
         const remoteCam = document.getElementById('remote-cam-video');
         const remotePlaceholder = document.getElementById('remote-cam-placeholder');
         const pipRemoteBox = document.getElementById('pip-remote-box');
         const hasLiveTrack = remoteCam.srcObject && remoteCam.srcObject.getVideoTracks().some(t => t.readyState === 'live');
-        const showRemote = !!data.enabled && !!hasLiveTrack;
+        const showRemote = remoteCamEnabled && !!hasLiveTrack;
         remoteCam.classList.toggle('hidden', !showRemote);
         remotePlaceholder.classList.toggle('hidden', showRemote);
         pipRemoteBox.classList.toggle('hidden', !showRemote);
@@ -818,6 +819,7 @@
     }
 
     // --- Gelen Medya Akışlarını Yönetme ---
+    let remoteCamEnabled = null;
     function handleIncomingMediaCall(call, streamType) {
       mediaCalls.set(`${call.peer}-${streamType}`, call);
 
@@ -837,11 +839,18 @@
           remoteCam.srcObject = remoteStream;
           pipRemote.srcObject = remoteStream;
           const vTracks = remoteStream.getVideoTracks();
-          const hasVideo = vTracks.some(t => t.readyState === 'live' && !t.muted);
+          const hasVideo = vTracks.some(t => t.readyState === 'live') && remoteCamEnabled !== false;
           remoteCam.classList.toggle('hidden', !hasVideo);
           remotePlaceholder.classList.toggle('hidden', hasVideo);
           pipRemoteBox.classList.toggle('hidden', !hasVideo);
           vTracks.forEach((t) => {
+            t.onunmute = () => {
+              const show = remoteCamEnabled !== false && t.readyState === 'live';
+              remoteCam.classList.toggle('hidden', !show);
+              remotePlaceholder.classList.toggle('hidden', show);
+              pipRemoteBox.classList.toggle('hidden', !show);
+              updatePipVisibility();
+            };
             t.onended = () => {
               remoteCam.classList.add('hidden');
               remotePlaceholder.classList.remove('hidden');
@@ -857,6 +866,7 @@
         if (streamType === 'screen') {
           stopRemoteScreenDisplay();
         } else {
+          remoteCamEnabled = null;
           document.getElementById('remote-cam-video').classList.add('hidden');
           document.getElementById('remote-cam-placeholder').classList.remove('hidden');
           document.getElementById('pip-remote-box').classList.add('hidden');
