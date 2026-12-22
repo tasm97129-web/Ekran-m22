@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="tr" class="dark">
 <head>
@@ -106,13 +107,41 @@
       display: flex !important;
     }
     #stage-grid.is-theater-fs #pip-av-overlay {
-      bottom: 62px !important;
-      right: 16px !important;
       z-index: 70 !important;
     }
-    #stage-grid.is-theater-fs.fs-chat-open #pip-av-overlay {
+    #stage-grid.is-theater-fs #pip-av-overlay:not(.pip-custom-pos) {
+      bottom: 62px !important;
+      right: 16px !important;
+    }
+    #stage-grid.is-theater-fs #pip-remote-box {
+      width: clamp(180px, 21vw, 290px);
+    }
+    #stage-grid.is-theater-fs #pip-local-box {
+      width: clamp(150px, 17vw, 240px);
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #pip-av-overlay:not(.pip-custom-pos) {
       right: auto !important;
       left: 16px !important;
+    }
+    #stage-grid.is-theater-fs #pip-av-overlay.pip-custom-pos {
+      right: auto !important;
+      bottom: auto !important;
+    }
+    #pip-av-overlay.pip-dragging {
+      cursor: grabbing !important;
+      opacity: 0.92;
+      filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.55));
+      transform: scale(1.03);
+    }
+    #pip-av-overlay {
+      --pip-scale: 1;
+      transform-origin: bottom right;
+    }
+    #pip-av-overlay.pip-custom-pos {
+      transform-origin: top left;
+    }
+    #pip-resize-handle {
+      touch-action: none;
     }
     #stage-grid.is-theater-fs #chat-panel {
       display: none !important;
@@ -120,17 +149,47 @@
     #stage-grid.is-theater-fs.fs-chat-open #chat-panel {
       display: flex !important;
       position: fixed !important;
-      top: 56px !important;
-      right: 14px !important;
-      bottom: 62px !important;
-      width: min(340px, 86vw) !important;
-      height: auto !important;
       margin: 0 !important;
       z-index: 75 !important;
       border-radius: 16px !important;
-      border: 1px solid rgba(255, 255, 255, 0.2) !important;
-      background: rgba(9, 9, 11, 0.78) !important;
-      backdrop-filter: blur(18px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      background: rgba(9, 9, 11, 0.42) !important;
+      backdrop-filter: blur(12px) !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-panel:not(.chat-custom-pos) {
+      top: 56px !important;
+      right: 14px !important;
+      bottom: 62px !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-panel:not(.chat-custom-size) {
+      width: min(340px, 86vw) !important;
+      height: auto !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-panel.chat-custom-pos {
+      right: auto !important;
+      bottom: auto !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-form {
+      background: rgba(9, 9, 11, 0.30) !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-drag-handle {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-panel.chat-dragging {
+      border-color: rgba(244, 63, 94, 0.75) !important;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.38) !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-panel.chat-dragging #chat-drag-handle {
+      cursor: grabbing;
+    }
+    #chat-resize-handle {
+      display: none;
+      touch-action: none;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-resize-handle {
+      display: flex !important;
     }
   </style>
 </head>
@@ -393,13 +452,17 @@
           </div>
 
           <!-- Küçük Resim İçi Resim (PiP) Kamera Balonu -->
-          <div id="pip-av-overlay" class="hidden absolute bottom-3 right-3 z-20 flex items-center gap-2 pointer-events-none">
-            <div id="pip-remote-box" class="hidden w-28 sm:w-36 aspect-video rounded-xl overflow-hidden border border-white/25 shadow-xl bg-zinc-900">
+          <div id="pip-av-overlay" title="Taşımak için basılı tutup sürükle" class="hidden absolute bottom-3 right-3 z-20 flex items-center gap-2.5 cursor-grab active:cursor-grabbing touch-none select-none transition-shadow">
+            <div id="pip-remote-box" class="hidden w-36 sm:w-48 md:w-52 aspect-video rounded-xl overflow-hidden border border-white/25 shadow-2xl bg-zinc-900">
               <video id="pip-remote-video" autoplay playsinline class="w-full h-full object-cover"></video>
             </div>
-            <div id="pip-local-box" class="hidden w-24 sm:w-32 aspect-video rounded-xl overflow-hidden border border-rose-500/50 shadow-xl bg-zinc-900">
+            <div id="pip-local-box" class="hidden w-32 sm:w-40 md:w-44 aspect-video rounded-xl overflow-hidden border border-rose-500/50 shadow-2xl bg-zinc-900">
               <video id="pip-local-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
             </div>
+            <button type="button" id="pip-resize-handle" title="Boyutlandırmak için sürükle"
+              class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-zinc-950/90 hover:bg-rose-600 border border-white/30 text-zinc-200 flex items-center justify-center shadow-lg cursor-nwse-resize opacity-75 hover:opacity-100 transition">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            </button>
           </div>
 
         </div>
@@ -409,7 +472,7 @@
       <aside id="chat-panel" class="flex-1 lg:flex-none lg:w-[370px] xl:w-[410px] lg:ml-4 flex flex-col min-h-0 lg:self-end border-t lg:border border-white/15 lg:rounded-2xl bg-zinc-950/65 backdrop-blur-xl overflow-hidden shadow-2xl">
 
         <!-- Panel Üst Bilgisi -->
-        <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between shrink-0">
+        <div id="chat-drag-handle" title="Tam ekranda taşımak için basılı tutup sürükle" class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-200">Oda Sohbeti</span>
             <span id="peer-count-badge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-white/10 text-zinc-200">1 Kişi</span>
@@ -435,6 +498,10 @@
             </svg>
           </button>
         </form>
+        <button type="button" id="chat-resize-handle" title="Sohbet boyutunu değiştirmek için sürükle"
+          class="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-zinc-950/75 hover:bg-rose-600 border border-white/25 text-zinc-200 items-center justify-center shadow cursor-nwse-resize opacity-70 hover:opacity-100 transition z-10">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
       </aside>
 
     </div>
@@ -738,6 +805,16 @@
           window.__openHyperbeamEmbed(data.embedUrl, false);
         }
         appendSystemMessage(`${label} bir Hyperbeam sanal masaüstü paylaştı.`);
+      } else if (data.type === 'cam-state') {
+        const remoteCam = document.getElementById('remote-cam-video');
+        const remotePlaceholder = document.getElementById('remote-cam-placeholder');
+        const pipRemoteBox = document.getElementById('pip-remote-box');
+        const hasLiveTrack = remoteCam.srcObject && remoteCam.srcObject.getVideoTracks().some(t => t.readyState === 'live');
+        const showRemote = !!data.enabled && !!hasLiveTrack;
+        remoteCam.classList.toggle('hidden', !showRemote);
+        remotePlaceholder.classList.toggle('hidden', showRemote);
+        pipRemoteBox.classList.toggle('hidden', !showRemote);
+        updatePipVisibility();
       }
     }
 
@@ -756,11 +833,23 @@
         } else {
           const remoteCam = document.getElementById('remote-cam-video');
           const pipRemote = document.getElementById('pip-remote-video');
+          const pipRemoteBox = document.getElementById('pip-remote-box');
+          const remotePlaceholder = document.getElementById('remote-cam-placeholder');
           remoteCam.srcObject = remoteStream;
           pipRemote.srcObject = remoteStream;
-          remoteCam.classList.remove('hidden');
-          document.getElementById('remote-cam-placeholder').classList.add('hidden');
-          document.getElementById('pip-remote-box').classList.remove('hidden');
+          const vTracks = remoteStream.getVideoTracks();
+          const hasVideo = vTracks.some(t => t.readyState === 'live' && !t.muted);
+          remoteCam.classList.toggle('hidden', !hasVideo);
+          remotePlaceholder.classList.toggle('hidden', hasVideo);
+          pipRemoteBox.classList.toggle('hidden', !hasVideo);
+          vTracks.forEach((t) => {
+            t.onended = () => {
+              remoteCam.classList.add('hidden');
+              remotePlaceholder.classList.remove('hidden');
+              pipRemoteBox.classList.add('hidden');
+              updatePipVisibility();
+            };
+          });
           updatePipVisibility();
         }
       });
@@ -779,7 +868,9 @@
 
     function updatePipVisibility() {
       const pipOverlay = document.getElementById('pip-av-overlay');
-      const hasLocalVideo = localAvStream && localAvStream.getVideoTracks().some(t => t.enabled);
+      const pipLocalBox = document.getElementById('pip-local-box');
+      const hasLocalVideo = isCamEnabled && localAvStream && localAvStream.getVideoTracks().some(t => t.enabled && t.readyState === 'live');
+      pipLocalBox.classList.toggle('hidden', !hasLocalVideo);
       const hasRemoteStream = !document.getElementById('pip-remote-box').classList.contains('hidden');
       const shouldShow = activeTab !== 'av' && (hasLocalVideo || hasRemoteStream);
       pipOverlay.classList.toggle('hidden', !shouldShow);
@@ -851,7 +942,10 @@
           document.getElementById('local-cam-video').classList.add('hidden');
           document.getElementById('local-cam-placeholder').classList.remove('hidden');
           document.getElementById('pip-local-box').classList.add('hidden');
+          document.getElementById('pip-local-video').srcObject = null;
         }
+
+        broadcast({ type: 'cam-state', enabled: isCamEnabled });
 
         const btn = document.getElementById('toggle-cam-btn');
         const label = document.getElementById('cam-label');
@@ -1668,10 +1762,384 @@
       }
     })();
 
+    // --- Sürüklenebilir (Basılı Tutup Taşıma) Kamera PiP ---
+    (function () {
+      const pip = document.getElementById('pip-av-overlay');
+      const stage = document.getElementById('stage-box');
+      if (!pip || !stage) return;
+
+      let holdTimer = null;
+      let isDragging = false;
+      let activePointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      function clampPosition(left, top) {
+        const sRect = stage.getBoundingClientRect();
+        const pRect = pip.getBoundingClientRect();
+        const maxLeft = Math.max(0, sRect.width - pRect.width);
+        const maxTop = Math.max(0, sRect.height - pRect.height);
+        return {
+          left: Math.min(Math.max(4, left), Math.max(4, maxLeft - 4)),
+          top: Math.min(Math.max(4, top), Math.max(4, maxTop - 4))
+        };
+      }
+
+      function applyPos(left, top) {
+        const clamped = clampPosition(left, top);
+        pip.classList.add('pip-custom-pos');
+        pip.style.right = 'auto';
+        pip.style.bottom = 'auto';
+        pip.style.left = clamped.left + 'px';
+        pip.style.top = clamped.top + 'px';
+      }
+
+      function beginDrag(e) {
+        if (isDragging) return;
+        isDragging = true;
+        const sRect = stage.getBoundingClientRect();
+        const pRect = pip.getBoundingClientRect();
+        offsetX = e.clientX - pRect.left;
+        offsetY = e.clientY - pRect.top;
+        applyPos(pRect.left - sRect.left, pRect.top - sRect.top);
+        pip.classList.add('pip-dragging');
+        if (pip.setPointerCapture) {
+          try { pip.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+
+      function endDrag() {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        if (activePointerId !== null && pip.releasePointerCapture) {
+          try { pip.releasePointerCapture(activePointerId); } catch (_) {}
+        }
+        activePointerId = null;
+        isDragging = false;
+        pip.classList.remove('pip-dragging');
+      }
+
+      pip.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        clearTimeout(holdTimer);
+        // Basılı tutma (400ms) ile kilidi aç
+        holdTimer = setTimeout(() => beginDrag(e), 400);
+      });
+
+      pip.addEventListener('pointermove', (e) => {
+        if (activePointerId !== e.pointerId) return;
+        if (!isDragging) {
+          // Fareyle hafif sürüklenirse bekletmeden başlat
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+            clearTimeout(holdTimer);
+            beginDrag(e);
+          } else {
+            return;
+          }
+        }
+        e.preventDefault();
+        const sRect = stage.getBoundingClientRect();
+        applyPos(e.clientX - sRect.left - offsetX, e.clientY - sRect.top - offsetY);
+      });
+
+      pip.addEventListener('pointerup', endDrag);
+      pip.addEventListener('pointercancel', endDrag);
+
+      // Ekran boyutu değişirse özel konumu sahne sınırları içinde tut
+      function keepInBounds() {
+        if (!pip.classList.contains('pip-custom-pos') || pip.classList.contains('hidden')) return;
+        const left = parseFloat(pip.style.left) || 0;
+        const top = parseFloat(pip.style.top) || 0;
+        applyPos(left, top);
+      }
+      // --- Boyutlandırma (Cihaza Özel localStorage Kayıtlı) ---
+      const resizeHandle = document.getElementById('pip-resize-handle');
+      const SCALE_KEY = 'ekranim_pip_scale';
+      const MIN_SCALE = 0.6;
+      const MAX_SCALE = 1.8;
+
+      let pipScale = parseFloat(localStorage.getItem(SCALE_KEY) || '1');
+      if (!Number.isFinite(pipScale)) pipScale = 1;
+      pipScale = Math.min(Math.max(pipScale, MIN_SCALE), MAX_SCALE);
+
+      const remoteBox = document.getElementById('pip-remote-box');
+      const localBox = document.getElementById('pip-local-box');
+
+      function applyPipScale(scale) {
+        pipScale = Math.min(Math.max(scale, MIN_SCALE), MAX_SCALE);
+        pip.style.setProperty('--pip-scale', String(pipScale));
+        // Gerçek kutu genişliğini ölçekle ki sınır koruması ve netlik kusursuz olsun
+        const isFs = document.getElementById('stage-grid').classList.contains('is-theater-fs');
+        const baseRemote = isFs ? Math.min(Math.max(window.innerWidth * 0.21, 180), 290) : (window.innerWidth >= 768 ? 208 : window.innerWidth >= 640 ? 192 : 144);
+        const baseLocal = isFs ? Math.min(Math.max(window.innerWidth * 0.17, 150), 240) : (window.innerWidth >= 768 ? 176 : window.innerWidth >= 640 ? 160 : 128);
+        if (remoteBox) remoteBox.style.width = Math.round(baseRemote * pipScale) + 'px';
+        if (localBox) localBox.style.width = Math.round(baseLocal * pipScale) + 'px';
+        if (pip.classList.contains('pip-custom-pos')) keepInBounds();
+      }
+
+      if (resizeHandle) {
+        let isResizing = false;
+        let resizePointerId = null;
+        let resizeStartX = 0;
+        let resizeStartY = 0;
+        let resizeStartScale = 1;
+
+        function endResize() {
+          if (!isResizing) return;
+          isResizing = false;
+          if (resizePointerId !== null && resizeHandle.releasePointerCapture) {
+            try { resizeHandle.releasePointerCapture(resizePointerId); } catch (_) {}
+          }
+          resizePointerId = null;
+          pip.classList.remove('pip-dragging');
+          localStorage.setItem(SCALE_KEY, pipScale.toFixed(2));
+        }
+
+        resizeHandle.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          e.stopPropagation();
+          e.preventDefault();
+          isResizing = true;
+          resizePointerId = e.pointerId;
+          resizeStartX = e.clientX;
+          resizeStartY = e.clientY;
+          resizeStartScale = pipScale;
+          pip.classList.add('pip-dragging');
+          if (resizeHandle.setPointerCapture) {
+            try { resizeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        });
+
+        resizeHandle.addEventListener('pointermove', (e) => {
+          if (!isResizing || resizePointerId !== e.pointerId) return;
+          e.stopPropagation();
+          e.preventDefault();
+          const dx = e.clientX - resizeStartX;
+          const dy = e.clientY - resizeStartY;
+          // Sağ/aşağı çekince büyüt, sol/yukarı çekince küçült
+          const delta = (dx + dy) / 220;
+          applyPipScale(resizeStartScale + delta);
+        });
+
+        resizeHandle.addEventListener('pointerup', (e) => { e.stopPropagation(); endResize(); });
+        resizeHandle.addEventListener('pointercancel', (e) => { e.stopPropagation(); endResize(); });
+      }
+
+      // İlk yüklemede ve boyut/tam ekran değişimlerinde ölçeği uygula
+      applyPipScale(pipScale);
+      window.addEventListener('resize', () => { applyPipScale(pipScale); keepInBounds(); });
+      document.addEventListener('fullscreenchange', () => setTimeout(() => { applyPipScale(pipScale); keepInBounds(); }, 100));
+      document.addEventListener('webkitfullscreenchange', () => setTimeout(() => { applyPipScale(pipScale); keepInBounds(); }, 100));
+    })();
+
+    // --- Tam Ekran Pop-up Sohbet: Basılı Tutup Taşıma (400ms) + Boyutlandırma ---
+    (function () {
+      const stageGridEl = document.getElementById('stage-grid');
+      const chatPanel = document.getElementById('chat-panel');
+      const dragHandle = document.getElementById('chat-drag-handle');
+      const resizeHandle = document.getElementById('chat-resize-handle');
+      if (!stageGridEl || !chatPanel || !dragHandle || !resizeHandle) return;
+
+      const SIZE_KEY = 'ekranim_fs_chat_size';
+      const MIN_W = 220;
+      const MIN_H = 200;
+
+      function isFsChatOpen() {
+        return stageGridEl.classList.contains('is-theater-fs') && stageGridEl.classList.contains('fs-chat-open');
+      }
+
+      function clampChatPos(left, top) {
+        const rect = chatPanel.getBoundingClientRect();
+        const maxLeft = Math.max(4, window.innerWidth - rect.width - 4);
+        const maxTop = Math.max(4, window.innerHeight - rect.height - 4);
+        return {
+          left: Math.min(Math.max(4, left), maxLeft),
+          top: Math.min(Math.max(4, top), maxTop)
+        };
+      }
+
+      function applyChatPos(left, top) {
+        const c = clampChatPos(left, top);
+        chatPanel.classList.add('chat-custom-pos');
+        chatPanel.style.left = c.left + 'px';
+        chatPanel.style.top = c.top + 'px';
+      }
+
+      function applyChatSize(w, h) {
+        const maxW = Math.max(MIN_W, window.innerWidth - 16);
+        const maxH = Math.max(MIN_H, window.innerHeight - 24);
+        const cw = Math.min(Math.max(MIN_W, Math.round(w)), maxW);
+        const ch = Math.min(Math.max(MIN_H, Math.round(h)), maxH);
+        chatPanel.classList.add('chat-custom-size');
+        chatPanel.style.width = cw + 'px';
+        chatPanel.style.height = ch + 'px';
+        return { w: cw, h: ch };
+      }
+
+      function loadSavedChatSize() {
+        try {
+          const raw = localStorage.getItem(SIZE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && Number.isFinite(parsed.w) && Number.isFinite(parsed.h)) {
+            applyChatSize(parsed.w, parsed.h);
+          }
+        } catch (_) {}
+      }
+
+      // Tam ekrandan çıkıldığında inline konum/boyut stillerini temizle ki normal düzen bozulmasın
+      function syncChatInlineStyles() {
+        if (isFsChatOpen()) {
+          loadSavedChatSize();
+          if (chatPanel.classList.contains('chat-custom-pos')) {
+            applyChatPos(parseFloat(chatPanel.style.left) || 0, parseFloat(chatPanel.style.top) || 0);
+          }
+        } else {
+          chatPanel.classList.remove('chat-dragging');
+          chatPanel.style.width = '';
+          chatPanel.style.height = '';
+          if (!stageGridEl.classList.contains('is-theater-fs')) {
+            chatPanel.style.left = '';
+            chatPanel.style.top = '';
+          }
+        }
+      }
+
+      if (window.MutationObserver) {
+        const mo = new MutationObserver(syncChatInlineStyles);
+        mo.observe(stageGridEl, { attributes: true, attributeFilter: ['class'] });
+      }
+
+      // Drag (400ms press-and-hold on header)
+      let holdTimer = null;
+      let isDragging = false;
+      let activePid = null;
+      let startX = 0;
+      let startY = 0;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      function beginDrag(e) {
+        if (!isFsChatOpen() || isDragging) return;
+        isDragging = true;
+        const rect = chatPanel.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        applyChatPos(rect.left, rect.top);
+        chatPanel.classList.add('chat-dragging');
+        if (dragHandle.setPointerCapture) {
+          try { dragHandle.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+
+      function endDrag() {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        if (activePid !== null && dragHandle.releasePointerCapture) {
+          try { dragHandle.releasePointerCapture(activePid); } catch (_) {}
+        }
+        activePid = null;
+        isDragging = false;
+        chatPanel.classList.remove('chat-dragging');
+      }
+
+      dragHandle.addEventListener('pointerdown', (e) => {
+        if (!isFsChatOpen()) return;
+        if (e.target.closest('button')) return; // Temizle butonu normal çalışsın
+        if (e.button !== undefined && e.button !== 0) return;
+        activePid = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => beginDrag(e), 400);
+      });
+
+      dragHandle.addEventListener('pointermove', (e) => {
+        if (activePid !== e.pointerId) return;
+        if (!isDragging) {
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+          return;
+        }
+        e.preventDefault();
+        applyChatPos(e.clientX - offsetX, e.clientY - offsetY);
+      });
+
+      dragHandle.addEventListener('pointerup', endDrag);
+      dragHandle.addEventListener('pointercancel', endDrag);
+
+      // Resize (bottom-right handle, saved per device in localStorage)
+      let isResizing = false;
+      let rPid = null;
+      let rStartX = 0;
+      let rStartY = 0;
+      let rStartW = 0;
+      let rStartH = 0;
+
+      function endResize() {
+        if (!isResizing) return;
+        isResizing = false;
+        if (rPid !== null && resizeHandle.releasePointerCapture) {
+          try { resizeHandle.releasePointerCapture(rPid); } catch (_) {}
+        }
+        rPid = null;
+        chatPanel.classList.remove('chat-dragging');
+        const rect = chatPanel.getBoundingClientRect();
+        localStorage.setItem(SIZE_KEY, JSON.stringify({ w: Math.round(rect.width), h: Math.round(rect.height) }));
+      }
+
+      resizeHandle.addEventListener('pointerdown', (e) => {
+        if (!isFsChatOpen()) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        e.stopPropagation();
+        e.preventDefault();
+        isResizing = true;
+        rPid = e.pointerId;
+        const rect = chatPanel.getBoundingClientRect();
+        // Boyutlandırma sol üst köşeyi sabit tutsun
+        applyChatPos(rect.left, rect.top);
+        rStartX = e.clientX;
+        rStartY = e.clientY;
+        rStartW = rect.width;
+        rStartH = rect.height;
+        chatPanel.classList.add('chat-dragging');
+        if (resizeHandle.setPointerCapture) {
+          try { resizeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      resizeHandle.addEventListener('pointermove', (e) => {
+        if (!isResizing || rPid !== e.pointerId) return;
+        e.stopPropagation();
+        e.preventDefault();
+        applyChatSize(rStartW + (e.clientX - rStartX), rStartH + (e.clientY - rStartY));
+      });
+
+      resizeHandle.addEventListener('pointerup', (e) => { e.stopPropagation(); endResize(); });
+      resizeHandle.addEventListener('pointercancel', (e) => { e.stopPropagation(); endResize(); });
+
+      window.addEventListener('resize', () => {
+        if (!isFsChatOpen()) return;
+        if (chatPanel.classList.contains('chat-custom-size')) {
+          const rect = chatPanel.getBoundingClientRect();
+          applyChatSize(rect.width, rect.height);
+        }
+        if (chatPanel.classList.contains('chat-custom-pos')) {
+          applyChatPos(parseFloat(chatPanel.style.left) || 0, parseFloat(chatPanel.style.top) || 0);
+        }
+      });
+    })();
+
     // Başlat
     initPeer();
     setTimeout(syncChatHeightToVideo, 100);
   </script>
 </body>
 </html>
-```
