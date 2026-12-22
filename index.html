@@ -108,9 +108,13 @@
     #stage-grid.is-theater-fs #pip-av-overlay {
       z-index: 70 !important;
     }
-    #stage-grid.is-theater-fs #pip-av-overlay:not(.pip-custom-pos) {
+    #stage-grid.is-theater-fs #pip-remote-box:not(.pip-custom-pos) {
       bottom: 62px !important;
       right: 16px !important;
+    }
+    #stage-grid.is-theater-fs #pip-local-box:not(.pip-custom-pos) {
+      bottom: 62px !important;
+      left: 16px !important;
     }
     #stage-grid.is-theater-fs #pip-remote-box {
       width: clamp(180px, 21vw, 290px);
@@ -118,28 +122,25 @@
     #stage-grid.is-theater-fs #pip-local-box {
       width: clamp(150px, 17vw, 240px);
     }
-    #stage-grid.is-theater-fs.fs-chat-open #pip-av-overlay:not(.pip-custom-pos) {
+    #stage-grid.is-theater-fs.fs-chat-open #pip-remote-box:not(.pip-custom-pos) {
       right: auto !important;
       left: 16px !important;
+      bottom: 210px !important;
     }
-    #stage-grid.is-theater-fs #pip-av-overlay.pip-custom-pos {
+    #pip-remote-box.pip-custom-pos,
+    #pip-local-box.pip-custom-pos {
       right: auto !important;
       bottom: auto !important;
     }
-    #pip-av-overlay.pip-dragging {
+    #pip-remote-box.pip-dragging,
+    #pip-local-box.pip-dragging {
       cursor: grabbing !important;
       opacity: 0.92;
       filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.55));
       transform: scale(1.03);
+      z-index: 74 !important;
     }
-    #pip-av-overlay {
-      --pip-scale: 1;
-      transform-origin: bottom right;
-    }
-    #pip-av-overlay.pip-custom-pos {
-      transform-origin: top left;
-    }
-    #pip-resize-handle {
+    .pip-resize-handle {
       touch-action: none;
     }
     #stage-grid.is-theater-fs #chat-panel {
@@ -455,18 +456,24 @@
             </button>
           </div>
 
-          <!-- Küçük Resim İçi Resim (PiP) Kamera Balonu -->
-          <div id="pip-av-overlay" title="Taşımak için basılı tutup sürükle" class="hidden absolute bottom-3 right-3 z-20 flex items-center gap-2.5 cursor-grab active:cursor-grabbing touch-none select-none transition-shadow">
-            <div id="pip-remote-box" class="hidden w-36 sm:w-48 md:w-52 aspect-video rounded-xl overflow-hidden border border-white/25 shadow-2xl bg-zinc-900">
-              <video id="pip-remote-video" autoplay playsinline class="w-full h-full object-cover"></video>
+          <!-- Bağımsız Küçük Resim İçi Resim (PiP) Kamera Balonları -->
+          <div id="pip-av-overlay" class="hidden absolute inset-0 z-20 pointer-events-none">
+            <div id="pip-remote-box" title="Taşımak için basılı tutup sürükle"
+              class="hidden absolute bottom-3 right-3 w-36 sm:w-48 md:w-52 aspect-video rounded-xl overflow-visible border border-white/25 shadow-2xl bg-zinc-900 pointer-events-auto cursor-grab active:cursor-grabbing touch-none select-none transition-shadow">
+              <video id="pip-remote-video" autoplay playsinline class="w-full h-full object-cover rounded-xl"></video>
+              <button type="button" id="pip-remote-resize" title="Boyutlandırmak için sürükle"
+                class="pip-resize-handle absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-zinc-950/90 hover:bg-rose-600 border border-white/30 text-zinc-200 flex items-center justify-center shadow-lg cursor-nwse-resize opacity-75 hover:opacity-100 transition">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              </button>
             </div>
-            <div id="pip-local-box" class="hidden w-32 sm:w-40 md:w-44 aspect-video rounded-xl overflow-hidden border border-rose-500/50 shadow-2xl bg-zinc-900">
-              <video id="pip-local-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
+            <div id="pip-local-box" title="Taşımak için basılı tutup sürükle"
+              class="hidden absolute bottom-3 left-3 w-32 sm:w-40 md:w-44 aspect-video rounded-xl overflow-visible border border-rose-500/50 shadow-2xl bg-zinc-900 pointer-events-auto cursor-grab active:cursor-grabbing touch-none select-none transition-shadow">
+              <video id="pip-local-video" autoplay muted playsinline class="w-full h-full object-cover rounded-xl"></video>
+              <button type="button" id="pip-local-resize" title="Boyutlandırmak için sürükle"
+                class="pip-resize-handle absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-zinc-950/90 hover:bg-rose-600 border border-white/30 text-zinc-200 flex items-center justify-center shadow-lg cursor-nwse-resize opacity-75 hover:opacity-100 transition">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              </button>
             </div>
-            <button type="button" id="pip-resize-handle" title="Boyutlandırmak için sürükle"
-              class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-zinc-950/90 hover:bg-rose-600 border border-white/30 text-zinc-200 flex items-center justify-center shadow-lg cursor-nwse-resize opacity-75 hover:opacity-100 transition">
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-            </button>
           </div>
 
         </div>
@@ -1776,179 +1783,190 @@
       }
     })();
 
-    // --- Sürüklenebilir (Basılı Tutup Taşıma) Kamera PiP ---
+    // --- Bağımsız Sürüklenebilir (400ms) ve Boyutlandırılabilir Kamera PiP Balonları ---
     (function () {
-      const pip = document.getElementById('pip-av-overlay');
       const stage = document.getElementById('stage-box');
-      if (!pip || !stage) return;
+      const stageGridEl = document.getElementById('stage-grid');
+      if (!stage || !stageGridEl) return;
 
-      let holdTimer = null;
-      let isDragging = false;
-      let activePointerId = null;
-      let startX = 0;
-      let startY = 0;
-      let offsetX = 0;
-      let offsetY = 0;
-
-      function clampPosition(left, top) {
-        const sRect = stage.getBoundingClientRect();
-        const pRect = pip.getBoundingClientRect();
-        const maxLeft = Math.max(0, sRect.width - pRect.width);
-        const maxTop = Math.max(0, sRect.height - pRect.height);
-        return {
-          left: Math.min(Math.max(4, left), Math.max(4, maxLeft - 4)),
-          top: Math.min(Math.max(4, top), Math.max(4, maxTop - 4))
-        };
-      }
-
-      function applyPos(left, top) {
-        const clamped = clampPosition(left, top);
-        pip.classList.add('pip-custom-pos');
-        pip.style.right = 'auto';
-        pip.style.bottom = 'auto';
-        pip.style.left = clamped.left + 'px';
-        pip.style.top = clamped.top + 'px';
-      }
-
-      function beginDrag(e) {
-        if (isDragging) return;
-        isDragging = true;
-        const sRect = stage.getBoundingClientRect();
-        const pRect = pip.getBoundingClientRect();
-        offsetX = e.clientX - pRect.left;
-        offsetY = e.clientY - pRect.top;
-        applyPos(pRect.left - sRect.left, pRect.top - sRect.top);
-        pip.classList.add('pip-dragging');
-        if (pip.setPointerCapture) {
-          try { pip.setPointerCapture(e.pointerId); } catch (_) {}
-        }
-      }
-
-      function endDrag() {
-        clearTimeout(holdTimer);
-        holdTimer = null;
-        if (activePointerId !== null && pip.releasePointerCapture) {
-          try { pip.releasePointerCapture(activePointerId); } catch (_) {}
-        }
-        activePointerId = null;
-        isDragging = false;
-        pip.classList.remove('pip-dragging');
-      }
-
-      pip.addEventListener('pointerdown', (e) => {
-        if (e.button !== undefined && e.button !== 0) return;
-        activePointerId = e.pointerId;
-        startX = e.clientX;
-        startY = e.clientY;
-        clearTimeout(holdTimer);
-        // Basılı tutma (400ms) ile kilidi aç
-        holdTimer = setTimeout(() => beginDrag(e), 400);
-      });
-
-      pip.addEventListener('pointermove', (e) => {
-        if (activePointerId !== e.pointerId) return;
-        if (!isDragging) {
-          // Fareyle hafif sürüklenirse bekletmeden başlat
-          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
-            clearTimeout(holdTimer);
-            beginDrag(e);
-          } else {
-            return;
-          }
-        }
-        e.preventDefault();
-        const sRect = stage.getBoundingClientRect();
-        applyPos(e.clientX - sRect.left - offsetX, e.clientY - sRect.top - offsetY);
-      });
-
-      pip.addEventListener('pointerup', endDrag);
-      pip.addEventListener('pointercancel', endDrag);
-
-      // Ekran boyutu değişirse özel konumu sahne sınırları içinde tut
-      function keepInBounds() {
-        if (!pip.classList.contains('pip-custom-pos') || pip.classList.contains('hidden')) return;
-        const left = parseFloat(pip.style.left) || 0;
-        const top = parseFloat(pip.style.top) || 0;
-        applyPos(left, top);
-      }
-      // --- Boyutlandırma (Cihaza Özel localStorage Kayıtlı) ---
-      const resizeHandle = document.getElementById('pip-resize-handle');
-      const SCALE_KEY = 'ekranim_pip_scale';
       const MIN_SCALE = 0.6;
       const MAX_SCALE = 1.8;
 
-      let pipScale = parseFloat(localStorage.getItem(SCALE_KEY) || '1');
-      if (!Number.isFinite(pipScale)) pipScale = 1;
-      pipScale = Math.min(Math.max(pipScale, MIN_SCALE), MAX_SCALE);
+      function setupIndependentPip(boxId, handleId, scaleKey, getBaseWidth) {
+        const box = document.getElementById(boxId);
+        const handle = document.getElementById(handleId);
+        if (!box) return;
 
-      const remoteBox = document.getElementById('pip-remote-box');
-      const localBox = document.getElementById('pip-local-box');
+        let holdTimer = null;
+        let isDragging = false;
+        let activePointerId = null;
+        let startX = 0;
+        let startY = 0;
+        let offsetX = 0;
+        let offsetY = 0;
 
-      function applyPipScale(scale) {
-        pipScale = Math.min(Math.max(scale, MIN_SCALE), MAX_SCALE);
-        pip.style.setProperty('--pip-scale', String(pipScale));
-        // Gerçek kutu genişliğini ölçekle ki sınır koruması ve netlik kusursuz olsun
-        const isFs = document.getElementById('stage-grid').classList.contains('is-theater-fs');
-        const baseRemote = isFs ? Math.min(Math.max(window.innerWidth * 0.21, 180), 290) : (window.innerWidth >= 768 ? 208 : window.innerWidth >= 640 ? 192 : 144);
-        const baseLocal = isFs ? Math.min(Math.max(window.innerWidth * 0.17, 150), 240) : (window.innerWidth >= 768 ? 176 : window.innerWidth >= 640 ? 160 : 128);
-        if (remoteBox) remoteBox.style.width = Math.round(baseRemote * pipScale) + 'px';
-        if (localBox) localBox.style.width = Math.round(baseLocal * pipScale) + 'px';
-        if (pip.classList.contains('pip-custom-pos')) keepInBounds();
-      }
+        let scale = parseFloat(localStorage.getItem(scaleKey) || '1');
+        if (!Number.isFinite(scale)) scale = 1;
+        scale = Math.min(Math.max(scale, MIN_SCALE), MAX_SCALE);
 
-      if (resizeHandle) {
-        let isResizing = false;
-        let resizePointerId = null;
-        let resizeStartX = 0;
-        let resizeStartY = 0;
-        let resizeStartScale = 1;
-
-        function endResize() {
-          if (!isResizing) return;
-          isResizing = false;
-          if (resizePointerId !== null && resizeHandle.releasePointerCapture) {
-            try { resizeHandle.releasePointerCapture(resizePointerId); } catch (_) {}
-          }
-          resizePointerId = null;
-          pip.classList.remove('pip-dragging');
-          localStorage.setItem(SCALE_KEY, pipScale.toFixed(2));
+        function clampPosition(left, top) {
+          const sRect = stage.getBoundingClientRect();
+          const bRect = box.getBoundingClientRect();
+          const maxLeft = Math.max(4, sRect.width - bRect.width - 4);
+          const maxTop = Math.max(4, sRect.height - bRect.height - 4);
+          return {
+            left: Math.min(Math.max(4, left), maxLeft),
+            top: Math.min(Math.max(4, top), maxTop)
+          };
         }
 
-        resizeHandle.addEventListener('pointerdown', (e) => {
+        function applyPos(left, top) {
+          const clamped = clampPosition(left, top);
+          box.classList.add('pip-custom-pos');
+          box.style.right = 'auto';
+          box.style.bottom = 'auto';
+          box.style.left = clamped.left + 'px';
+          box.style.top = clamped.top + 'px';
+        }
+
+        function keepInBounds() {
+          if (!box.classList.contains('pip-custom-pos') || box.classList.contains('hidden')) return;
+          applyPos(parseFloat(box.style.left) || 0, parseFloat(box.style.top) || 0);
+        }
+
+        function applyScale(nextScale) {
+          scale = Math.min(Math.max(nextScale, MIN_SCALE), MAX_SCALE);
+          const baseW = getBaseWidth(stageGridEl.classList.contains('is-theater-fs'));
+          box.style.width = Math.round(baseW * scale) + 'px';
+          keepInBounds();
+        }
+
+        function beginDrag(e) {
+          if (isDragging) return;
+          isDragging = true;
+          const sRect = stage.getBoundingClientRect();
+          const bRect = box.getBoundingClientRect();
+          offsetX = e.clientX - bRect.left;
+          offsetY = e.clientY - bRect.top;
+          applyPos(bRect.left - sRect.left, bRect.top - sRect.top);
+          box.classList.add('pip-dragging');
+          if (box.setPointerCapture) {
+            try { box.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        }
+
+        function endDrag() {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+          if (activePointerId !== null && box.releasePointerCapture) {
+            try { box.releasePointerCapture(activePointerId); } catch (_) {}
+          }
+          activePointerId = null;
+          isDragging = false;
+          box.classList.remove('pip-dragging');
+        }
+
+        box.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.pip-resize-handle')) return;
           if (e.button !== undefined && e.button !== 0) return;
           e.stopPropagation();
-          e.preventDefault();
-          isResizing = true;
-          resizePointerId = e.pointerId;
-          resizeStartX = e.clientX;
-          resizeStartY = e.clientY;
-          resizeStartScale = pipScale;
-          pip.classList.add('pip-dragging');
-          if (resizeHandle.setPointerCapture) {
-            try { resizeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+          activePointerId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => beginDrag(e), 400);
+        });
+
+        box.addEventListener('pointermove', (e) => {
+          if (activePointerId !== e.pointerId) return;
+          if (!isDragging) {
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+              clearTimeout(holdTimer);
+              holdTimer = null;
+            }
+            return;
           }
-        });
-
-        resizeHandle.addEventListener('pointermove', (e) => {
-          if (!isResizing || resizePointerId !== e.pointerId) return;
-          e.stopPropagation();
           e.preventDefault();
-          const dx = e.clientX - resizeStartX;
-          const dy = e.clientY - resizeStartY;
-          // Sağ/aşağı çekince büyüt, sol/yukarı çekince küçült
-          const delta = (dx + dy) / 220;
-          applyPipScale(resizeStartScale + delta);
+          e.stopPropagation();
+          const sRect = stage.getBoundingClientRect();
+          applyPos(e.clientX - sRect.left - offsetX, e.clientY - sRect.top - offsetY);
         });
 
-        resizeHandle.addEventListener('pointerup', (e) => { e.stopPropagation(); endResize(); });
-        resizeHandle.addEventListener('pointercancel', (e) => { e.stopPropagation(); endResize(); });
+        box.addEventListener('pointerup', endDrag);
+        box.addEventListener('pointercancel', endDrag);
+
+        if (handle) {
+          let isResizing = false;
+          let rPid = null;
+          let rStartX = 0;
+          let rStartY = 0;
+          let rStartScale = 1;
+
+          function endResize() {
+            if (!isResizing) return;
+            isResizing = false;
+            if (rPid !== null && handle.releasePointerCapture) {
+              try { handle.releasePointerCapture(rPid); } catch (_) {}
+            }
+            rPid = null;
+            box.classList.remove('pip-dragging');
+            localStorage.setItem(scaleKey, scale.toFixed(2));
+          }
+
+          handle.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            e.stopPropagation();
+            e.preventDefault();
+            isResizing = true;
+            rPid = e.pointerId;
+            rStartX = e.clientX;
+            rStartY = e.clientY;
+            rStartScale = scale;
+            box.classList.add('pip-dragging');
+            if (handle.setPointerCapture) {
+              try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          });
+
+          handle.addEventListener('pointermove', (e) => {
+            if (!isResizing || rPid !== e.pointerId) return;
+            e.stopPropagation();
+            e.preventDefault();
+            const dx = e.clientX - rStartX;
+            const dy = e.clientY - rStartY;
+            applyScale(rStartScale + (dx + dy) / 220);
+          });
+
+          handle.addEventListener('pointerup', (e) => { e.stopPropagation(); endResize(); });
+          handle.addEventListener('pointercancel', (e) => { e.stopPropagation(); endResize(); });
+        }
+
+        applyScale(scale);
+        return { applyScale: () => applyScale(scale), keepInBounds };
       }
 
-      // İlk yüklemede ve boyut/tam ekran değişimlerinde ölçeği uygula
-      applyPipScale(pipScale);
-      window.addEventListener('resize', () => { applyPipScale(pipScale); keepInBounds(); });
-      document.addEventListener('fullscreenchange', () => setTimeout(() => { applyPipScale(pipScale); keepInBounds(); }, 100));
-      document.addEventListener('webkitfullscreenchange', () => setTimeout(() => { applyPipScale(pipScale); keepInBounds(); }, 100));
+      const remoteCtrl = setupIndependentPip(
+        'pip-remote-box',
+        'pip-remote-resize',
+        'ekranim_pip_remote_scale',
+        (isFs) => isFs ? Math.min(Math.max(window.innerWidth * 0.21, 180), 290) : (window.innerWidth >= 768 ? 208 : window.innerWidth >= 640 ? 192 : 144)
+      );
+
+      const localCtrl = setupIndependentPip(
+        'pip-local-box',
+        'pip-local-resize',
+        'ekranim_pip_local_scale',
+        (isFs) => isFs ? Math.min(Math.max(window.innerWidth * 0.17, 150), 240) : (window.innerWidth >= 768 ? 176 : window.innerWidth >= 640 ? 160 : 128)
+      );
+
+      function syncAllPips() {
+        if (remoteCtrl) { remoteCtrl.applyScale(); remoteCtrl.keepInBounds(); }
+        if (localCtrl) { localCtrl.applyScale(); localCtrl.keepInBounds(); }
+      }
+
+      window.addEventListener('resize', syncAllPips);
+      document.addEventListener('fullscreenchange', () => setTimeout(syncAllPips, 100));
+      document.addEventListener('webkitfullscreenchange', () => setTimeout(syncAllPips, 100));
     })();
 
     // --- Tam Ekran Pop-up Sohbet: Basılı Tutup Taşıma (400ms) + Boyutlandırma ---
