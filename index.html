@@ -1106,7 +1106,8 @@
 
       const canUseDisplayMedia = Boolean(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 
-      if (canUseDisplayMedia && !isMobileBrowser()) {
+      const hasNativeAndroidBridge = Boolean(window.EkranimAndroid && typeof window.EkranimAndroid.startScreenCapture === 'function');
+      if (canUseDisplayMedia && (!isMobileBrowser() || hasNativeAndroidBridge)) {
         try {
           const displayStream = await navigator.mediaDevices.getDisplayMedia({
             video: { cursor: 'always' },
