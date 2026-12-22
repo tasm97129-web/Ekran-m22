@@ -151,9 +151,10 @@
       margin: 0 !important;
       z-index: 75 !important;
       border-radius: 16px !important;
-      border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      background: rgba(9, 9, 11, 0.42) !important;
-      backdrop-filter: blur(12px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      background: transparent !important;
+      backdrop-filter: none !important;
+      box-shadow: none !important;
     }
     #stage-grid.is-theater-fs.fs-chat-open #chat-panel:not(.chat-custom-pos) {
       top: 56px !important;
@@ -169,7 +170,11 @@
       bottom: auto !important;
     }
     #stage-grid.is-theater-fs.fs-chat-open #chat-form {
-      background: rgba(9, 9, 11, 0.30) !important;
+      background: transparent !important;
+    }
+    #stage-grid.is-theater-fs.fs-chat-open #chat-messages,
+    #stage-grid.is-theater-fs.fs-chat-open #chat-drag-handle {
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
     }
     #stage-grid.is-theater-fs.fs-chat-open #chat-drag-handle {
       cursor: grab;
@@ -1245,8 +1250,8 @@
 
       const bubble = document.createElement('div');
       bubble.className = isSelf
-        ? 'max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-rose-600 text-white shadow'
-        : 'max-w-[85%] px-3.5 py-2 rounded-2xl rounded-bl-sm bg-zinc-900/85 text-zinc-100 border border-white/10';
+        ? 'max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-rose-600/45 backdrop-blur-md text-white border border-rose-300/30 shadow-lg'
+        : 'max-w-[85%] px-3.5 py-2 rounded-2xl rounded-bl-sm bg-zinc-900/40 backdrop-blur-md text-zinc-100 border border-white/20 shadow-lg';
 
       if (!isSelf) {
         const nameTag = document.createElement('div');
